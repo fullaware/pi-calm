@@ -1,4 +1,5 @@
 import AppKit
+import PicalmCore
 
 let app = NSApplication.shared
 let controller = AppDelegate()

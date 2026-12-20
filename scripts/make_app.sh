@@ -12,7 +12,9 @@ fi
 APP=dist/PiCalm.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/pi-calm "$APP/Contents/MacOS/pi-calm"
+# Use the real bin path — it is not always .build/release.
+BIN=$(swift build --show-bin-path -c release)
+cp "$BIN/pi-calm" "$APP/Contents/MacOS/pi-calm"
 cp -R Sources/pi-calm/Web "$APP/Contents/Resources/Web"
 iconutil -c icns -o "$APP/Contents/Resources/PiCalm.icns" logo.iconset
 # SPM resource bundles land next to the executable in .build; copy the one

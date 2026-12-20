@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import PicalmCore
 
 // Pi Calm — a native macOS shell around `pi --mode rpc`.
 // The whole UI is one WKWebView (index.html); Swift is only the glue:

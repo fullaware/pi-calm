@@ -352,6 +352,7 @@ function renderExtensions() {
 async function installExtension(ext, btn) {
   btn.textContent = "Installing…";
   btn.disabled = true;
+  statusLine("Installing " + ext.name + "… (npm can take a minute)");
   const rec = await send({ type: "bash", command: "pi install " + ext.src });
   if (rec && rec.success !== false) {
     installed.add(ext.name);
@@ -360,6 +361,7 @@ async function installExtension(ext, btn) {
   } else {
     btn.textContent = "Retry";
     btn.disabled = false;
+    statusLine("Install failed: " + ((rec && rec.error) || "unknown error"));
   }
 }
 
@@ -458,8 +460,11 @@ $("new-chat").addEventListener("click", async () => {
 
 // ---------------------------------------------------------------- init
 
-// Ask Swift for the session state (working folder, model) once pi is up.
+// Ask Swift for the session state (working folder, model) once pi is up,
+// and make sure the model list gets pushed even if pi answered before the
+// page finished loading.
 (async () => {
+  window.picalmSend({ type: "request_models" });
   const rec = await send({ type: "get_state" });
   if (rec && rec.success && rec.data) {
     setModelLabel(rec.data.model);

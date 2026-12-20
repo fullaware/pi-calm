@@ -5,13 +5,15 @@ import Foundation
 // Also watches for get_available_models responses to cache the model list
 // for the UI, and get_state to keep the current model name.
 
-final class PiProcess {
-    var process: Process?
-    var onLine: ((String) -> Void)?
-    var stdin: FileHandle?
-    var buffer = Data()
-    var modelsJSON = "[]"
-    var currentModel: String?
+public final class PiProcess {
+    public init() {}
+
+    public var process: Process?
+    public var onLine: ((String) -> Void)?
+    public var stdin: FileHandle?
+    public var buffer = Data()
+    public var modelsJSON = "[]"
+    public var currentModel: String?
     private let queue = DispatchQueue(label: "pi-calm.pi")
 
     var piPath: String {
@@ -22,10 +24,10 @@ final class PiProcess {
 
     // ~/.pi/agent/models.json — the user's own providers and models. Opened
     // in the system default editor; "Reload list" re-queries pi afterwards.
-    var modelsFileURL = FileManager.default.homeDirectoryForCurrentUser
+    public var modelsFileURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".pi/agent/models.json")
 
-    func start() {
+    public func start() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         // Login shell: picks up the user's PATH (nvm/homebrew node etc.).
@@ -64,7 +66,7 @@ final class PiProcess {
         send("{\"id\":\"state\",\"type\":\"get_state\"}\n")
     }
 
-    func send(_ line: String) {
+    public func send(_ line: String) {
         guard let data = line.data(using: .utf8) else { return }
         stdin?.write(data)
     }
@@ -82,12 +84,16 @@ final class PiProcess {
     }
 
     // Cache model list + current model for the settings UI. Internal for tests.
-    func inspect(_ line: String) {
+    public func inspect(_ line: String) {
         guard let d = line.data(using: .utf8),
               let obj = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
               obj["type"] as? String == "response", obj["success"] as? Bool == true,
               let id = obj["id"] as? String else { return }
-        if id == "models", let data = obj["data"] as? [String: Any], data["models"] != nil,
+        // Any get_available_models response refreshes the cache — the startup
+        // query uses id "models", but the Reload button's query has its own id.
+        let isModels = id == "models"
+            || (obj["command"] as? String) == "get_available_models"
+        if isModels, let data = obj["data"] as? [String: Any], data["models"] != nil,
            let raw = try? JSONSerialization.data(withJSONObject: data["models"]!) {
             modelsJSON = String(data: raw, encoding: .utf8) ?? modelsJSON
             DispatchQueue.main.async { self.onLine?("{\"type\":\"models_ready\"}") }
