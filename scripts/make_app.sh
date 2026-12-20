@@ -14,6 +14,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/pi-calm "$APP/Contents/MacOS/pi-calm"
 cp -R Sources/pi-calm/Web "$APP/Contents/Resources/Web"
+iconutil -c icns -o "$APP/Contents/Resources/PiCalm.icns" logo.iconset
 # SPM resource bundles land next to the executable in .build; copy the one
 # this target produces so Bundle.main can find index.html either way.
 find .build/release -maxdepth 1 -name '*_pi-calm.bundle' -exec cp -R {} "$APP/Contents/Resources/" \; 2>/dev/null || true
@@ -27,6 +28,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleDisplayName</key>     <string>Pi Calm</string>
     <key>CFBundleIdentifier</key>      <string>com.fullaware.picalm</string>
     <key>CFBundleExecutable</key>      <string>pi-calm</string>
+    <key>CFBundleIconFile</key>        <string>PiCalm</string>
     <key>CFBundlePackageType</key>     <string>APPL</string>
     <key>CFBundleShortVersionString</key> <string>0.1.0</string>
     <key>CFBundleVersion</key>         <string>1</string>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pi Calm logo: sunset low in the sky, stars above, gradient down to the
+     horizon where the sun is just leaving sight. Square, 1024x1024. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Sky: deep night at the top warming to sunset at the horizon -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"    stop-color="#0b0e1a"/>
+      <stop offset="0.45" stop-color="#1b1f3a"/>
+      <stop offset="0.68" stop-color="#4a2c53"/>
+      <stop offset="0.84" stop-color="#a34a5e"/>
+      <stop offset="0.94" stop-color="#e8845a"/>
+      <stop offset="1"    stop-color="#f7b267"/>
+    </linearGradient>
+    <!-- Sun glow -->
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"   stop-color="#ffd9a0" stop-opacity="0.95"/>
+      <stop offset="0.4" stop-color="#ff9e64" stop-opacity="0.55"/>
+      <stop offset="1"   stop-color="#ff9e64" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Sun disc -->
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe3b0"/>
+      <stop offset="1" stop-color="#ff8c5a"/>
+    </linearGradient>
+    <!-- Sea/ground below the horizon -->
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2440"/>
+      <stop offset="1" stop-color="#141021"/>
+    </linearGradient>
+    <!-- Clip so the sun is cut by the horizon: just leaving sight -->
+    <clipPath id="aboveHorizon">
+      <rect x="0" y="0" width="1024" height="800"/>
+    </clipPath>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+
+  <!-- Stars: denser and brighter toward the top -->
+  <g fill="#eef1ff">
+    <circle cx="120" cy="90"  r="3.2" opacity="0.95"/>
+    <circle cx="310" cy="150" r="2.2" opacity="0.7"/>
+    <circle cx="505" cy="70"  r="2.8" opacity="0.9"/>
+    <circle cx="700" cy="130" r="2.0" opacity="0.65"/>
+    <circle cx="890" cy="80"  r="3.0" opacity="0.9"/>
+    <circle cx="215" cy="260" r="1.8" opacity="0.55"/>
+    <circle cx="420" cy="230" r="2.4" opacity="0.75"/>
+    <circle cx="640" cy="270" r="1.8" opacity="0.5"/>
+    <circle cx="830" cy="220" r="2.2" opacity="0.7"/>
+    <circle cx="90"  cy="380" r="1.6" opacity="0.45"/>
+    <circle cx="300" cy="400" r="1.6" opacity="0.4"/>
+    <circle cx="560" cy="360" r="1.8" opacity="0.5"/>
+    <circle cx="760" cy="410" r="1.5" opacity="0.4"/>
+    <circle cx="950" cy="350" r="1.7" opacity="0.5"/>
+    <circle cx="170" cy="520" r="1.4" opacity="0.35"/>
+    <circle cx="470" cy="500" r="1.4" opacity="0.3"/>
+    <circle cx="880" cy="520" r="1.4" opacity="0.35"/>
+    <!-- A few four-point sparkle stars -->
+    <path d="M 250 180 l 4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4 z" opacity="0.9"/>
+    <path d="M 780 300 l 3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z" opacity="0.7"/>
+    <path d="M 600 160 l 3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z" opacity="0.8"/>
+  </g>
+
+  <!-- Sun glow (clipped at the horizon) -->
+  <circle cx="512" cy="800" r="260" fill="url(#glow)" clip-path="url(#aboveHorizon)" opacity="0.8"/>
+
+  <!-- Sun: only a sliver above the horizon — just leaving sight -->
+  <circle cx="512" cy="848" r="86" fill="url(#sun)" clip-path="url(#aboveHorizon)"/>
+
+  <!-- Ground / sea below the horizon -->
+  <rect x="0" y="800" width="1024" height="224" fill="url(#ground)"/>
+
+  <!-- Faint reflection of the sun on the water -->
+  <ellipse cx="512" cy="830" rx="120" ry="10" fill="#ff9e64" opacity="0.35"/>
+  <ellipse cx="512" cy="862" rx="70"  ry="6"  fill="#ff9e64" opacity="0.2"/>
+  <ellipse cx="512" cy="892" rx="40"  ry="4"  fill="#ff9e64" opacity="0.12"/>
+
+  <!-- Horizon line -->
+  <rect x="0" y="798" width="1024" height="3" fill="#ffc98a" opacity="0.8"/>
+</svg>
