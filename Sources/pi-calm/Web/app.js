@@ -411,7 +411,8 @@ async function openSessions() {
   const box = $("session-list");
   box.innerHTML = '<p class="hint">Loading…</p>';
   const rec = await send({ type: "bash", command:
-    "ls -t \"$HOME/.pi/agent/sessions/--Users-fullaware--\"/*.jsonl 2>/dev/null | head -20",
+    "find \"$HOME/.pi/agent/sessions\" -name '*.jsonl' -print0 2>/dev/null"
+    + " | xargs -0 stat -f '%m %N' | sort -rn | head -20 | cut -d' ' -f2-",
     excludeFromContext: true });
   const files = (rec && rec.data && rec.data.output ? rec.data.output : "")
     .split("\n").map((s) => s.trim()).filter(Boolean);

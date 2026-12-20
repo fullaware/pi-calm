@@ -24,8 +24,13 @@ final class PiProcess {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         // Login shell: picks up the user's PATH (nvm/homebrew node etc.).
-        p.arguments = ["-l", "-c", "exec \"\(piPath)\" --mode rpc --continue"]
+        p.arguments = ["-l", "-c", "exec \"\(piPath)\" --mode rpc --continue"
+            // One session store for the whole system: sessions are grouped by
+            // working directory by default, which would fragment the history.
+            , "--session-dir", FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent(".pi/agent/sessions").path]
         p.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("projects")   // new assets live here
 
         let out = Pipe(), err = Pipe()
         p.standardInput = Pipe()

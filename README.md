@@ -47,8 +47,13 @@ sessions — because it *is* Pi. The app just removes the terminal.
   - `pi-token-speed` — shows how fast Pi answers and what replies cost.
   - `@dietrichgebert/ponytail` — keeps Pi's answers lean and simple.
 - **Session picker & new chat.** ✚ starts a fresh chat; ☰ lists recent
-  conversations (read from Pi's own session directory, labelled by their
-  first message) and continues any of them with full history replayed.
+  conversations across the whole session store (labelled by their first
+  message) and continues any of them with full history replayed.
+- **One contiguous session store.** Pi runs with a shared `--session-dir`
+  (`~/.pi/agent/sessions`) instead of per-working-directory folders, so the
+  user's history is continuous across the entire system no matter which
+  folder a chat happens to touch. The app's working directory is
+  `~/projects/` — where new assets live — unless a chat specifies otherwise.
 - **Session continuity.** Pi runs with `--continue`, so the conversation
   survives app restarts — the same session, same context.
 - **Live tool activity.** Tool calls (bash commands, file edits) appear as
