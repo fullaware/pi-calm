@@ -29,7 +29,9 @@
       <label>Theme</label>
       <button class="theme-btn" data-theme="dark">Dark</button>
       <button class="theme-btn" data-theme="light">Light</button>
+      <button class="theme-btn" id="reset-colors">Reset colors</button>
     </div>
+    <div id="color-grid"></div>
 
     <h3>Model</h3>
     <div class="row">
@@ -50,8 +52,21 @@
 </div>
 
 <div id="topbar">
+  <button id="new-chat" title="New chat">✚</button>
+  <button id="sessions-open" title="Sessions">☰</button>
   <button id="settings-open" title="Settings">⚙︎</button>
   <span id="model-label"></span>
+</div>
+
+<div id="sessions" class="hidden">
+  <div class="settings-card">
+    <div class="settings-head">
+      <h2>Chats</h2>
+      <button id="sessions-close">✕</button>
+    </div>
+    <p class="hint">Recent conversations. Click one to continue it.</p>
+    <div id="session-list"></div>
+  </div>
 </div>
 
 <script src="app.js"></script>

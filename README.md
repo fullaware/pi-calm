@@ -31,9 +31,11 @@ sessions — because it *is* Pi. The app just removes the terminal.
 - **Supreme desktop superpowers.** Pi runs with its full toolset in the user's
   home directory: it can read and edit files, run commands, browse the web,
   and manage the desktop — no terminal knowledge required.
-- **Dark theme first.** A dark palette ships as the default; a light theme is
-  one click away in Settings and the choice persists across launches. Colors
-  are CSS custom properties owned by Swift, so the swap is instant.
+- **Dark theme first, fine-grained colors.** A darker high-contrast dark
+  palette ships as the default: distinct surfaces for your messages, Pi's
+  messages, the input box, code blocks and tool lines. Every one of the 12
+  color slots has its own picker in Settings, changes apply live, persist
+  across launches, and "Reset colors" restores the preset.
 - **Model switcher.** Settings lists every model from `~/.pi/agent/models.json`
   (via Pi's own `get_available_models`) and switches the active model live —
   no config editing.
@@ -44,6 +46,9 @@ sessions — because it *is* Pi. The app just removes the terminal.
   - `pi-subagents` — Pi can hand big jobs to helper agents in parallel.
   - `pi-token-speed` — shows how fast Pi answers and what replies cost.
   - `@dietrichgebert/ponytail` — keeps Pi's answers lean and simple.
+- **Session picker & new chat.** ✚ starts a fresh chat; ☰ lists recent
+  conversations (read from Pi's own session directory, labelled by their
+  first message) and continues any of them with full history replayed.
 - **Session continuity.** Pi runs with `--continue`, so the conversation
   survives app restarts — the same session, same context.
 - **Live tool activity.** Tool calls (bash commands, file edits) appear as
@@ -93,4 +98,4 @@ through a login shell, so the user's normal PATH applies.
 | M1 — chat shell: RPC bridge, streaming, markdown rendering | done |
 | M2 — themes (dark default + light), model switcher, extension installer | done |
 | M3 — HTML document rendering, tool-activity lines, session continuity | done |
-| M4 — session picker / new-chat button, polish | planned |
+| M4 — session picker, new chat, fine-grained color controls | done |

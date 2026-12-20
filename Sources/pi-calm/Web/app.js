@@ -299,11 +299,46 @@ const installed = new Set();
 function openSettings() {
   $("settings").classList.remove("hidden");
   renderExtensions();
+  renderColorGrid();
 }
 function closeSettings() { $("settings").classList.add("hidden"); }
 
 $("settings-open").addEventListener("click", openSettings);
 $("settings-close").addEventListener("click", closeSettings);
+$("reset-colors").addEventListener("click", () => {
+  window.picalmSend({ type: "reset_colors" });
+});
+
+// Fine-grained color controls: one native color picker per tunable slot.
+const COLOR_SLOTS = [
+  ["bg", "Background"], ["panel", "Panels"], ["text", "Text"],
+  ["textDim", "Dim text"], ["accent", "Accent"],
+  ["userBubble", "Your messages"], ["assistantBg", "Pi's messages"],
+  ["inputBg", "Input box"], ["inputText", "Input text"],
+  ["inputBorder", "Input border"], ["toolLine", "Tool lines"],
+  ["codeBg", "Code blocks"],
+];
+
+function renderColorGrid() {
+  const grid = $("color-grid");
+  grid.innerHTML = "";
+  for (const [key, label] of COLOR_SLOTS) {
+    const row = document.createElement("div");
+    row.className = "color-row";
+    const lab = document.createElement("label");
+    lab.textContent = label;
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.value = getComputedStyle(document.documentElement)
+      .getPropertyValue("--" + key).trim() || "#000000";
+    picker.addEventListener("input", () => {
+      window.picalmSend({ type: "set_color", key, value: picker.value });
+    });
+    row.appendChild(lab);
+    row.appendChild(picker);
+    grid.appendChild(row);
+  }
+}
 
 document.querySelectorAll(".theme-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -365,6 +400,104 @@ async function installExtension(ext, btn) {
     btn.disabled = false;
   }
 }
+
+// ---------------------------------------------------------------- sessions
+
+// Recent chats, read from pi's own session directory (~/.pi/agent/sessions).
+// Each entry is a .jsonl file; the first user message is the label.
+
+async function openSessions() {
+  $("sessions").classList.remove("hidden");
+  const box = $("session-list");
+  box.innerHTML = '<p class="hint">Loading…</p>';
+  const rec = await send({ type: "bash", command:
+    "ls -t \"$HOME/.pi/agent/sessions/--Users-fullaware--\"/*.jsonl 2>/dev/null | head -20",
+    excludeFromContext: true });
+  const files = (rec && rec.data && rec.data.output ? rec.data.output : "")
+    .split("\n").map((s) => s.trim()).filter(Boolean);
+  box.innerHTML = "";
+  if (!files.length) {
+    box.innerHTML = '<p class="hint">No past chats yet.</p>';
+    return;
+  }
+  for (const f of files) {
+    const label = await sessionLabel(f);
+    const div = document.createElement("div");
+    div.className = "session-item";
+    div.textContent = label;
+    div.title = f;
+    div.addEventListener("click", () => switchTo(f));
+    box.appendChild(div);
+  }
+}
+
+// First user message of a session file = its label; fall back to the date.
+async function sessionLabel(path) {
+  const rec = await send({ type: "bash", command:
+    "grep -m1 '\"role\":\"user\"' " + JSON.stringify(path) + " | head -c 400",
+    excludeFromContext: true });
+  const line = (rec && rec.data && rec.data.output) || "";
+  const m = line.match(/"role":"user","content":"((?:[^"\\]|\\.)*)"/);
+  let text = m ? m[1].replace(/\\n/g, " ").slice(0, 70) : "";
+  if (!text) {
+    const base = path.split("/").pop();
+    text = base.replace(/\.jsonl$/, "").slice(0, 19).replace("T", " ");
+  }
+  return text || "(chat)";
+}
+
+async function switchTo(path) {
+  $("sessions").classList.add("hidden");
+  messagesEl.innerHTML = "";
+  currentAssistant = null;
+  busy = true;
+  setComposer();
+  setStatus("Opening chat…");
+  const rec = await send({ type: "switch_session", sessionPath: path });
+  if (!rec || rec.success === false) {
+    statusLine((rec && rec.error) || "Could not open that chat.");
+    busy = false;
+    setComposer();
+    return;
+  }
+  // Replay the conversation so the user sees the history.
+  const msgs = await send({ type: "get_messages" });
+  const list = (msgs && msgs.data && msgs.data.messages) || [];
+  for (const m of list) {
+    if (m.role === "user") addUserMessage(textOf(m.content));
+    else if (m.role === "assistant") {
+      const t = collectText(m.content);
+      if (t) { addUserlessAssistant(t); }
+    }
+  }
+  scrollDown();
+  busy = false;
+  setComposer();
+  setStatus("");
+}
+
+function addUserlessAssistant(text) {
+  ensureAssistant();
+  currentAssistant.text = text;
+  renderAssistant();
+}
+
+$("sessions-open").addEventListener("click", openSessions);
+$("sessions-close").addEventListener("click", () => $("sessions").classList.add("hidden"));
+$("new-chat").addEventListener("click", async () => {
+  messagesEl.innerHTML = "";
+  currentAssistant = null;
+  busy = true;
+  setComposer();
+  const rec = await send({ type: "new_session" });
+  if (rec && rec.success && rec.data && rec.data.cancelled) {
+    statusLine("An extension cancelled the new chat.");
+  }
+  busy = false;
+  setComposer();
+  setStatus("");
+  input.focus();
+});
 
 // ---------------------------------------------------------------- init
 

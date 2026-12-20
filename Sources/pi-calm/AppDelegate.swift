@@ -77,7 +77,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func setTheme(name: String?) {
         guard let name, Theme.defaults[name] != nil else { return }
         theme = Theme.defaults[name]!
-        Theme.save(name)
+        Theme.save(name: name)
+        applyTheme()
+        postToWeb("theme", theme.json)
+    }
+
+    @objc func setColor(key: String?, value: String?) {
+        guard let key, let value, !value.isEmpty else { return }
+        theme = theme.setting(key: key, value)
+        Theme.saveColor(key: key, value: value)
+        applyTheme()
+        postToWeb("theme", theme.json)
+    }
+
+    func resetColors() {
+        let base = Theme.defaults[UserDefaults.standard.string(forKey: "theme") == "light"
+                                ? "light" : "dark"]!
+        let defaults = UserDefaults.standard
+        for s in Theme.slots { defaults.removeObject(forKey: "color." + s.key) }
+        theme = base
         applyTheme()
         postToWeb("theme", theme.json)
     }
@@ -121,6 +139,12 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             switch t {
             case "set_theme":
                 delegate?.setTheme(name: body["theme"] as? String)
+                return
+            case "set_color":
+                delegate?.setColor(key: body["key"] as? String, value: body["value"] as? String)
+                return
+            case "reset_colors":
+                delegate?.resetColors()
                 return
             case "request_models":
                 delegate?.postToWeb("models", delegate?.pi.modelsJSON ?? "[]")

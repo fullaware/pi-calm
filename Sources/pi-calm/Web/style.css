@@ -41,13 +41,20 @@ body { display: flex; flex-direction: column; }
 #messages { flex: 1; overflow-y: auto; padding-bottom: 12px; }
 
 .msg { margin: 0 0 14px; white-space: pre-wrap; word-wrap: break-word; }
+/* Chat surfaces: darker, higher-contrast panels for input and outputs. */
+
 .msg.user {
   background: var(--user-bubble);
   border-radius: 14px;
   padding: 10px 14px;
   margin-left: 64px;
 }
-.msg.assistant { padding: 2px 4px; }
+.msg.assistant {
+  background: var(--assistant-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
 
 /* Markdown rendering inside assistant messages */
 .msg.assistant h1, .msg.assistant h2, .msg.assistant h3 {
@@ -61,10 +68,10 @@ body { display: flex; flex-direction: column; }
 .msg.assistant a { color: var(--accent); }
 .msg.assistant code {
   font: 12.5px/1.5 "SF Mono", ui-monospace, Menlo, monospace;
-  background: var(--panel); padding: 1px 5px; border-radius: 5px;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 5px;
 }
 .msg.assistant pre {
-  background: var(--panel); border-radius: 10px; padding: 12px 14px;
+  background: var(--code-bg); border-radius: 10px; padding: 12px 14px;
   overflow-x: auto; margin: 8px 0;
 }
 .msg.assistant pre code { background: none; padding: 0; }
@@ -91,10 +98,11 @@ body { display: flex; flex-direction: column; }
 
 /* Tool activity lines */
 .tool-line {
-  color: var(--text-dim); font-size: 12.5px;
+  color: var(--tool-line);
+  font-size: 12.5px;
   font-family: "SF Mono", ui-monospace, Menlo, monospace;
   margin: 2px 0 8px; padding-left: 10px;
-  border-left: 2px solid var(--panel);
+  border-left: 2px solid var(--input-border);
   white-space: pre-wrap; word-break: break-word;
 }
 .tool-line.err { border-left-color: #e06c75; }
@@ -107,11 +115,12 @@ body { display: flex; flex-direction: column; }
 
 #composer {
   display: flex; gap: 8px; align-items: flex-end;
-  background: var(--panel); border-radius: 16px; padding: 8px 8px 8px 16px;
+  background: var(--input-bg); border: 1px solid var(--input-border);
+  border-radius: 16px; padding: 8px 8px 8px 16px;
 }
 #input {
   flex: 1; resize: none; border: none; outline: none; background: transparent;
-  color: var(--text); font: inherit; max-height: 180px; line-height: 1.5;
+  color: var(--input-text); font: inherit; max-height: 180px; line-height: 1.5;
 }
 #input::placeholder { color: var(--text-dim); }
 #composer button {
@@ -172,3 +181,22 @@ body { display: flex; flex-direction: column; }
   flex-shrink: 0;
 }
 .ext-item button.done { background: var(--panel); color: var(--text-dim); cursor: default; }
+
+/* Fine-grained color grid in settings */
+#color-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; margin-top: 10px;
+}
+.color-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.color-row label { color: var(--text-dim); font-size: 12.5px; }
+.color-row input[type="color"] {
+  width: 34px; height: 24px; border: 1px solid var(--input-border);
+  border-radius: 6px; background: none; padding: 1px 2px; cursor: pointer;
+}
+
+/* Session picker */
+.session-item {
+  background: var(--panel); border-radius: 10px; padding: 10px 14px;
+  margin: 6px 0; cursor: pointer; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.session-item:hover { outline: 1px solid var(--accent); }

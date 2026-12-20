@@ -1,39 +1,115 @@
 import Foundation
 
-// Dark-first color scheme. Persisted as JSON in UserDefaults; the JS side
-// applies it as CSS custom properties.
+// Dark-first color scheme. Every color is user-tunable; persisted as JSON in
+// UserDefaults. The JS side applies them as CSS custom properties.
+
 struct Theme {
-    var name: String
+    // Surface + text
     var bg: String
     var panel: String
     var text: String
     var textDim: String
     var accent: String
-    var userBubble: String
+    // Chat surfaces
+    var userBubble: String      // user message bubble
+    var assistantBg: String     // assistant message background
+    var inputBg: String         // composer box
+    var inputText: String       // composer text
+    var inputBorder: String     // composer border
+    var toolLine: String        // tool-activity line text
+    var codeBg: String          // inline/fenced code background
 
-    static let dark = Theme(name: "dark", bg: "#16181d", panel: "#1e2128", text: "#e8eaed",
-                            textDim: "#9aa0aa", accent: "#7aa2f7", userBubble: "#2a3140")
-    static let light = Theme(name: "light", bg: "#f6f6f4", panel: "#ffffff", text: "#23252b",
-                             textDim: "#6b7280", accent: "#3b6fd4", userBubble: "#e4e9f2")
+    static let dark = Theme(
+        bg: "#101216", panel: "#191c22", text: "#eceef1", textDim: "#8b919c",
+        accent: "#7aa2f7",
+        userBubble: "#232a38", assistantBg: "#171a20",
+        inputBg: "#191c22", inputText: "#f2f4f7", inputBorder: "#2c313b",
+        toolLine: "#7d838f", codeBg: "#12141a")
+
+    static let light = Theme(
+        bg: "#f6f6f4", panel: "#ffffff", text: "#23252b", textDim: "#6b7280",
+        accent: "#3b6fd4",
+        userBubble: "#e4e9f2", assistantBg: "#fbfbfa",
+        inputBg: "#ffffff", inputText: "#23252b", inputBorder: "#d8dbe0",
+        toolLine: "#9aa0aa", codeBg: "#eef0f3")
 
     static let defaults: [String: Theme] = ["dark": .dark, "light": .light]
 
+    // Tunable slots exposed in the settings color grid, in display order.
+    static let slots: [(key: String, label: String)] = [
+        ("bg", "Background"), ("panel", "Panels"), ("text", "Text"),
+        ("textDim", "Dim text"), ("accent", "Accent"),
+        ("userBubble", "Your messages"), ("assistantBg", "Pi's messages"),
+        ("inputBg", "Input box"), ("inputText", "Input text"),
+        ("inputBorder", "Input border"), ("toolLine", "Tool lines"),
+        ("codeBg", "Code blocks"),
+    ]
+
+    func value(for key: String) -> String {
+        switch key {
+        case "bg": return bg
+        case "panel": return panel
+        case "text": return text
+        case "textDim": return textDim
+        case "accent": return accent
+        case "userBubble": return userBubble
+        case "assistantBg": return assistantBg
+        case "inputBg": return inputBg
+        case "inputText": return inputText
+        case "inputBorder": return inputBorder
+        case "toolLine": return toolLine
+        case "codeBg": return codeBg
+        default: return ""
+        }
+    }
+
+    func setting(key: String, _ v: String) -> Theme {
+        var t = self
+        switch key {
+        case "bg": t.bg = v
+        case "panel": t.panel = v
+        case "text": t.text = v
+        case "textDim": t.textDim = v
+        case "accent": t.accent = v
+        case "userBubble": t.userBubble = v
+        case "assistantBg": t.assistantBg = v
+        case "inputBg": t.inputBg = v
+        case "inputText": t.inputText = v
+        case "inputBorder": t.inputBorder = v
+        case "toolLine": t.toolLine = v
+        case "codeBg": t.codeBg = v
+        default: break
+        }
+        return t
+    }
+
     var json: String {
-        let dict: [String: String] = ["name": name, "bg": bg, "panel": panel, "text": text,
-                                      "text-dim": textDim, "accent": accent,
-                                      "user-bubble": userBubble]
+        var dict: [String: String] = [:]
+        for s in Theme.slots { dict[s.key] = value(for: s.key) }
         guard let d = try? JSONSerialization.data(withJSONObject: dict),
               let s = String(data: d, encoding: .utf8) else { return "{}" }
         return s
     }
 
+    // Load: base preset ("dark"/"light") plus per-key overrides from
+    // UserDefaults keys "color.<key>".
     static func load() -> Theme {
-        if let s = UserDefaults.standard.string(forKey: "theme"),
-           s == "light" { return .light }
-        return .dark
+        let base = UserDefaults.standard.string(forKey: "theme") == "light" ? light : dark
+        var t = base
+        let defaults = UserDefaults.standard
+        for s in slots {
+            if let v = defaults.string(forKey: "color." + s.key), !v.isEmpty {
+                t = t.setting(key: s.key, v)
+            }
+        }
+        return t
     }
 
-    static func save(_ name: String) {
+    static func save(name: String) {
         UserDefaults.standard.set(name, forKey: "theme")
+    }
+
+    static func saveColor(key: String, value: String) {
+        UserDefaults.standard.set(value, forKey: "color." + key)
     }
 }
