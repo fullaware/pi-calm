@@ -1,0 +1,91 @@
+import Foundation
+
+// Spawns `pi --mode rpc` and pipes JSONL both ways.
+// stdout is split on LF only (U+2028/2029 are valid inside JSON strings).
+// Also watches for get_available_models responses to cache the model list
+// for the UI, and get_state to keep the current model name.
+
+final class PiProcess {
+    var process: Process?
+    var onLine: ((String) -> Void)?
+    var stdin: FileHandle?
+    var buffer = Data()
+    var modelsJSON = "[]"
+    var currentModel: String?
+    private let queue = DispatchQueue(label: "pi-calm.pi")
+
+    var piPath: String {
+        if let p = ProcessInfo.processInfo.environment["PI_PATH"] { return p }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return "\(home)/.pi/agent/bin/pi"
+    }
+
+    func start() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        // Login shell: picks up the user's PATH (nvm/homebrew node etc.).
+        p.arguments = ["-l", "-c", "exec \"\(piPath)\" --mode rpc --continue"]
+        p.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
+
+        let out = Pipe(), err = Pipe()
+        p.standardInput = Pipe()
+        p.standardOutput = out
+        p.standardError = err
+        stdin = p.standardInput as? FileHandle
+
+        out.fileHandleForReading.readabilityHandler = { [weak self] fh in
+            guard let self else { return }
+            self.queue.async { self.consume(fh) }
+        }
+        err.fileHandleForReading.readabilityHandler = { fh in
+            let s = fh.availableData
+            if !s.isEmpty { FileHandle.standardError.write(s) }
+        }
+        p.terminationHandler = { [weak self] _ in
+            DispatchQueue.main.async { self?.onLine?("{\"type\":\"pi_exit\"}") }
+        }
+        do { try p.run() } catch {
+            onLine?("{\"type\":\"pi_error\",\"error\":\"\(error.localizedDescription)\"}")
+            return
+        }
+        process = p
+        // Ask for the model list as soon as pi is up.
+        send("{\"id\":\"models\",\"type\":\"get_available_models\"}\n")
+        send("{\"id\":\"state\",\"type\":\"get_state\"}\n")
+    }
+
+    func send(_ line: String) {
+        guard let data = line.data(using: .utf8) else { return }
+        stdin?.write(data)
+    }
+
+    private func consume(_ fh: FileHandle) {
+        buffer.append(fh.availableData)
+        while let nl = buffer.firstIndex(of: 0x0A) {
+            let lineData = buffer[buffer.startIndex..<nl]
+            buffer = buffer[buffer.index(after: nl)...]
+            guard let line = String(data: lineData, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespaces), !line.isEmpty else { continue }
+            inspect(line)
+            onLine?(line)
+        }
+    }
+
+    // Cache model list + current model for the settings UI.
+    private func inspect(_ line: String) {
+        guard let d = line.data(using: .utf8),
+              let obj = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              obj["type"] as? String == "response", obj["success"] as? Bool == true,
+              let id = obj["id"] as? String else { return }
+        if id == "models", let data = obj["data"] as? [String: Any], data["models"] != nil,
+           let raw = try? JSONSerialization.data(withJSONObject: data["models"]!) {
+            modelsJSON = String(data: raw, encoding: .utf8) ?? modelsJSON
+            DispatchQueue.main.async { self.onLine?("{\"type\":\"models_ready\"}") }
+        }
+        if id == "state", let data = obj["data"] as? [String: Any],
+           let model = data["model"] as? [String: Any],
+           let name = model["name"] as? String ?? (model["id"] as? String) {
+            currentModel = name
+        }
+    }
+}

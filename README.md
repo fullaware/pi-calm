@@ -1,0 +1,96 @@
+# Pi Calm
+
+A minimal native macOS desktop app for [pi.dev](https://pi.dev) — the coding
+harness — wrapped in a web-like chat experience. The user almost never writes
+apps; they talk to Pi, and Pi does the work on their desktop and filesystem.
+Webpages and markdown documents Pi produces render directly in the chat for
+the user to iterate over.
+
+Built in the spirit of Tach: single Swift executable, no framework, no
+bundler, no npm at runtime. Swift is only glue (~300 lines); the entire UI is
+one `WKWebView` running plain HTML/CSS/JS.
+
+## What it is
+
+| Layer | Implementation |
+|---|---|
+| App shell | Swift + AppKit + WebKit, Swift Package Manager (`swift build`) |
+| Agent | `pi --mode rpc` as a child process, JSONL over stdin/stdout |
+| UI | One `WKWebView` (index.html / style.css / app.js), no dependencies |
+| Protocol | Pi's RPC mode: commands, responses, session events, streaming |
+
+Pi keeps every superpower — read, bash, edit, write, extensions, skills,
+sessions — because it *is* Pi. The app just removes the terminal.
+
+## Features
+
+- **Web-like chat.** Type a message, get a streamed answer. Markdown renders
+  inline (headings, code blocks, lists, tables, links); full HTML documents
+  render as a live webpage in the chat, so anything Pi builds is immediately
+  visible and iterable.
+- **Supreme desktop superpowers.** Pi runs with its full toolset in the user's
+  home directory: it can read and edit files, run commands, browse the web,
+  and manage the desktop — no terminal knowledge required.
+- **Dark theme first.** A dark palette ships as the default; a light theme is
+  one click away in Settings and the choice persists across launches. Colors
+  are CSS custom properties owned by Swift, so the swap is instant.
+- **Model switcher.** Settings lists every model from `~/.pi/agent/models.json`
+  (via Pi's own `get_available_models`) and switches the active model live —
+  no config editing.
+- **Extension installer with plain-English explanations.** The recommended
+  pi.dev extensions are presented in Settings with a one-line "why would a
+  non-coder want this" description and an Install button:
+  - `pi-web-access` — lets Pi fetch webpages and search the internet.
+  - `pi-subagents` — Pi can hand big jobs to helper agents in parallel.
+  - `pi-token-speed` — shows how fast Pi answers and what replies cost.
+  - `@dietrichgebert/ponytail` — keeps Pi's answers lean and simple.
+- **Session continuity.** Pi runs with `--continue`, so the conversation
+  survives app restarts — the same session, same context.
+- **Live tool activity.** Tool calls (bash commands, file edits) appear as
+  quiet monospace lines under the reply, so the user sees what Pi is doing
+  without reading a transcript.
+- **Stop button.** Esc-able: aborts the current run mid-stream.
+- **External links open in the browser**, not inside the app.
+
+## Architecture
+
+```
+PiCalm.app
+└── pi-calm (Swift executable)
+    ├── AppDelegate      window + WKWebView, theme application, JS bridge
+    ├── PiProcess        spawns `pi --mode rpc`, JSONL both ways,
+    │                    LF-only framing, caches the model list
+    ├── Theme            dark/light palettes, persisted in UserDefaults
+    └── Web/             index.html, style.css, app.js — the whole UI
+```
+
+The bridge is two message handlers: JS posts commands via
+`window.picalmSend(obj)`; Swift pushes protocol lines via
+`window.picalm.pi(line)`. All protocol logic (id correlation, streaming
+reconstruction, `agent_settled` handling) lives in `app.js`.
+
+Design rules borrowed from Tach:
+
+- **Single process pair** — the app and one `pi` child; no helper, no IPC seam.
+- **Build hard-fails** — `scripts/make_app.sh` exits 1 on any compile error.
+- **No runtime dependencies** — no node_modules in the app, no bundler;
+  `pi` itself is found at `~/.pi/agent/bin/pi` (override with `PI_PATH`).
+
+## Build & run
+
+```sh
+./scripts/make_app.sh        # swift build -c release → dist/PiCalm.app
+open dist/PiCalm.app
+```
+
+Requires `pi` (the pi.dev coding agent) installed — the app shells out to it
+through a login shell, so the user's normal PATH applies.
+
+## Status
+
+| Milestone | State |
+|---|---|
+| M1 — chat shell: RPC bridge, streaming, markdown rendering | done |
+| M2 — themes (dark default + light), model switcher, extension installer | done |
+| M3 — HTML document rendering, tool-activity lines, session continuity | done |
+| M4 — session picker / new-chat button, polish | planned |

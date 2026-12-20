@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pi Calm</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="chat">
+  <div id="messages"></div>
+  <div id="status" class="hidden"></div>
+  <div id="composer">
+    <textarea id="input" rows="1" placeholder="Ask Pi anything — it can see your files and desktop…"></textarea>
+    <button id="send" title="Send">↑</button>
+    <button id="stop" class="hidden" title="Stop">■</button>
+  </div>
+</div>
+
+<div id="settings" class="hidden">
+  <div class="settings-card">
+    <div class="settings-head">
+      <h2>Settings</h2>
+      <button id="settings-close">✕</button>
+    </div>
+
+    <h3>Appearance</h3>
+    <div class="row">
+      <label>Theme</label>
+      <button class="theme-btn" data-theme="dark">Dark</button>
+      <button class="theme-btn" data-theme="light">Light</button>
+    </div>
+
+    <h3>Model</h3>
+    <div class="row">
+      <label>Active model</label>
+      <select id="model-select"></select>
+    </div>
+
+    <h3>Extensions</h3>
+    <p class="hint">Pi extensions add superpowers. These are the recommended ones —
+    Pi will explain each before installing.</p>
+    <div id="extensions"></div>
+
+    <div class="row">
+      <label>Working folder</label>
+      <span id="folder-path" class="hint"></span>
+    </div>
+  </div>
+</div>
+
+<div id="topbar">
+  <button id="settings-open" title="Settings">⚙︎</button>
+  <span id="model-label"></span>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
