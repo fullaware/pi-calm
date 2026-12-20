@@ -99,6 +99,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyTheme()
         postToWeb("theme", theme.json)
     }
+
+    func writeModelsFile(_ text: String?) {
+        guard let text else { postToWeb("models_msg", "\"Nothing to save.\""); return }
+        if let err = pi.writeModelsFile(text) {
+            postToWeb("models_msg", "\(jsString(err))")
+            return
+        }
+        postToWeb("models_msg", "\"Saved. Restart Pi to pick up the change.\"")
+        pi.send("{\"id\":\"models\",\"type\":\"get_available_models\"}\n")
+    }
+}
+
+// Minimal JSON string escaping for the tiny values pushed from Swift.
+func jsString(_ s: String) -> String {
+    var out = "\""
+    for c in s {
+        switch c {
+        case "\"": out.append("\\\"")
+        case "\\": out.append("\\\\")
+        case "\n": out.append("\\n")
+        default: out.append(c)
+        }
+    }
+    return out + "\""
 }
 
 extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
@@ -148,6 +172,13 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "request_models":
                 delegate?.postToWeb("models", delegate?.pi.modelsJSON ?? "[]")
+                return
+            case "read_models_file":
+                delegate?.postToWeb("models_file",
+                                    delegate?.pi.modelsFileText() ?? "{}")
+                return
+            case "write_models_file":
+                delegate?.writeModelsFile(body["text"] as? String)
                 return
             default: break
             }

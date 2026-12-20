@@ -33,11 +33,26 @@
     </div>
     <div id="color-grid"></div>
 
-    <h3>Model</h3>
-    <div class="row">
-      <label>Active model</label>
-      <select id="model-select"></select>
-    </div>
+        <h3>Model</h3>
+        <div class="row">
+          <label>Active model</label>
+          <span id="active-model" class="hint"></span>
+        </div>
+        <div class="row">
+          <label>Switch to</label>
+          <select id="model-select"></select>
+        </div>
+        <p class="hint" id="model-note"></p>
+        <div class="row" style="margin-top:10px">
+          <label>Custom models</label>
+          <button id="edit-models">Edit models.json</button>
+        </div>
+        <textarea id="models-json" class="hidden" spellcheck="false"></textarea>
+        <div class="row">
+          <span></span>
+          <button id="models-save" class="hidden">Save</button>
+          <button id="models-reload" class="hidden">Reload</button>
+        </div>
 
     <h3>Extensions</h3>
     <p class="hint">Pi extensions add superpowers. These are the recommended ones —

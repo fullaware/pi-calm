@@ -36,9 +36,12 @@ sessions — because it *is* Pi. The app just removes the terminal.
   messages, the input box, code blocks and tool lines. Every one of the 12
   color slots has its own picker in Settings, changes apply live, persist
   across launches, and "Reset colors" restores the preset.
-- **Model switcher.** Settings lists every model from `~/.pi/agent/models.json`
-  (via Pi's own `get_available_models`) and switches the active model live —
-  no config editing.
+- **Model control.** The active model shows in the title bar and in Settings
+  (name · provider · context window). "Switch to" is a provider-grouped picker
+  over every configured model — Pi's `get_available_models` returns ~77 across
+  many providers — with a ✓ marking the active one. "Edit models.json" opens
+  `~/.pi/agent/models.json` in place so you can add, remove or change your own
+  providers and models; it is validated on save and a `.bak` is kept beside it.
 - **Extension installer with plain-English explanations.** The recommended
   pi.dev extensions are presented in Settings with a one-line "why would a
   non-coder want this" description and an Install button:
@@ -102,5 +105,6 @@ through a login shell, so the user's normal PATH applies.
 |---|---|
 | M1 — chat shell: RPC bridge, streaming, markdown rendering | done |
 | M2 — themes (dark default + light), model switcher, extension installer | done |
+| M5 — active model display, provider-grouped picker, models.json editor | done |
 | M3 — HTML document rendering, tool-activity lines, session continuity | done |
 | M4 — session picker, new chat, fine-grained color controls | done |

@@ -36,6 +36,12 @@ window.picalm = {
   models(json) {
     fillModelSelect(JSON.parse(json));
   },
+  models_file(json) {
+    $("models-json").value = json;
+  },
+  models_msg(text) {
+    $("model-note").textContent = text;
+  },
 };
 
 function handle(rec) {
@@ -349,22 +355,94 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
   });
 });
 
+// 77 models arrive across many providers, so the select is grouped by
+// provider and the active model is marked. Model ids contain "/", so the
+// provider is read off the model object — never parsed out of the id.
+let activeModelId = null;
+let allModels = [];
+
 function fillModelSelect(models) {
+  allModels = models || [];
   const sel = $("model-select");
+  const prev = activeModelId;
   sel.innerHTML = "";
-  for (const m of models) {
-    const opt = document.createElement("option");
-    opt.value = m.provider ? m.provider + "/" + m.id : m.id;
-    opt.textContent = (m.name || m.id) + (m.provider ? "  (" + m.provider + ")" : "");
-    sel.appendChild(opt);
+  const byProvider = new Map();
+  for (const m of allModels) {
+    const key = m.provider || m.id;
+    if (!byProvider.has(key)) byProvider.set(key, []);
+    byProvider.get(key).push(m);
   }
-  sel.onchange = () => {
-    const [provider, ...rest] = sel.value.split("/");
-    const id = rest.join("/") || provider;
-    send({ type: "set_model", provider: provider.includes("/") ? undefined : provider, modelId: id })
-      .then((rec) => { if (rec && rec.data) $("model-label").textContent = rec.data.name || rec.data.id; });
-  };
+  for (const provider of [...byProvider.keys()].sort()) {
+    const group = document.createElement("optgroup");
+    group.label = provider;
+    for (const m of byProvider.get(provider).sort(byName)) {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = (m.name || m.id) +
+        (m.id === activeModelId ? "  ✓" : "");
+      group.appendChild(opt);
+    }
+    sel.appendChild(group);
+  }
+  if (prev && byProvider.has(prevProviderOf(prev))) sel.value = prev;
+  const own = byProvider.size;
+  $("model-note").textContent = allModels.length
+    ? `${allModels.length} models across ${own} providers. Pick one to switch; `
+      + "Edit models.json to add or remove your own."
+    : "No models configured.";
 }
+
+function byName(a, b) {
+  return (a.name || a.id).localeCompare(b.name || b.id);
+}
+function prevProviderOf(id) {
+  const m = allModels.find((x) => x.id === id);
+  return m ? (m.provider || m.id) : null;
+}
+
+$("model-select").addEventListener("change", async () => {
+  const m = allModels.find((x) => x.id === $("model-select").value);
+  if (!m) return;
+  const rec = await send({ type: "set_model", provider: m.provider, modelId: m.id });
+  if (rec && rec.success) {
+    setModelLabel(rec.data || m);
+    fillModelSelect(allModels);          // redraw with the new ✓
+  } else {
+    $("model-note").textContent = (rec && rec.error) || "Could not switch model.";
+  }
+});
+
+function setModelLabel(model) {
+  if (!model) return;
+  activeModelId = model.id;
+  $("model-label").textContent = model.name || model.id;
+  const am = $("active-model");
+  if (am) {
+    am.textContent = (model.name || model.id)
+      + "  ·  " + (model.provider || "")
+      + (model.contextWindow ? "  ·  " + Math.round(model.contextWindow / 1000) + "k ctx" : "");
+  }
+}
+
+// models.json editor: read the file, edit as JSON, validate, save.
+$("edit-models").addEventListener("click", () => {
+  const ta = $("models-json");
+  const hidden = ta.classList.contains("hidden");
+  ta.classList.toggle("hidden");
+  $("models-save").classList.toggle("hidden", hidden);
+  $("models-reload").classList.toggle("hidden", hidden);
+  $("edit-models").textContent = hidden ? "Close editor" : "Edit models.json";
+  if (hidden) window.picalmSend({ type: "read_models_file" });
+});
+
+$("models-reload").addEventListener("click", () => {
+  window.picalmSend({ type: "read_models_file" });
+  $("model-note").textContent = "Reverted to the saved file.";
+});
+
+$("models-save").addEventListener("click", () => {
+  window.picalmSend({ type: "write_models_file", text: $("models-json").value });
+});
 
 function renderExtensions() {
   const box = $("extensions");
@@ -506,7 +584,7 @@ $("new-chat").addEventListener("click", async () => {
 (async () => {
   const rec = await send({ type: "get_state" });
   if (rec && rec.success && rec.data) {
-    if (rec.data.model) $("model-label").textContent = rec.data.model.name || rec.data.model.id;
+    setModelLabel(rec.data.model);
     $("folder-path").textContent = rec.data.cwd || "";
   }
 })();

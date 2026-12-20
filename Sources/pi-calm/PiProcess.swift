@@ -20,6 +20,52 @@ final class PiProcess {
         return "\(home)/.pi/agent/bin/pi"
     }
 
+    // ~/.pi/agent/models.json — the user's own providers and models.
+    var modelsFileURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".pi/agent/models.json")
+    }
+
+    // Pretty-printed contents for the in-app editor; nil when unreadable.
+    func modelsFileText() -> String? {
+        guard let data = try? Data(contentsOf: modelsFileURL),
+              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let raw = try? JSONSerialization.data(withJSONObject: obj,
+                                                    options: [.prettyPrinted, .sortedKeys])
+        else { return nil }
+        return String(data: raw, encoding: .utf8)
+    }
+
+    // Validate + write the editor contents. Returns an error message or nil.
+    // A .bak sits next to it so a bad edit is recoverable by hand.
+    func writeModelsFile(_ text: String) -> String? {
+        guard let data = text.data(using: .utf8),
+              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { return "Not valid JSON." }
+        guard let providers = obj["providers"] as? [String: Any] else {
+            return "Expected a top-level \"providers\" object."
+        }
+        for (name, p) in providers {
+            let pv = p as? [String: Any] ?? [:]
+            if (pv["baseUrl"] as? String)?.isEmpty != false {
+                return "Provider \"\(name)\" has no baseUrl."
+            }
+            let models = pv["models"] as? [Any] ?? []
+            for (i, m) in models.enumerated() {
+                let mv = m as? [String: Any] ?? [:]
+                if (mv["id"] as? String)?.isEmpty != false {
+                    return "Model \(i + 1) in provider \"\(name)\" has no id."
+                }
+            }
+        }
+        let backup = modelsFileURL.appendingPathExtension("bak")
+        try? FileManager.default.removeItem(at: backup)
+        try? FileManager.default.copyItem(at: modelsFileURL, to: backup)
+        do { try text.write(to: modelsFileURL, atomically: true, encoding: .utf8) }
+        catch { return "Could not write: \(error.localizedDescription)" }
+        return nil
+    }
+
     func start() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")

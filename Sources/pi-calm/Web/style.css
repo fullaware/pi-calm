@@ -164,8 +164,22 @@ body { display: flex; flex-direction: column; }
 .theme-btn.active { border-color: var(--accent); }
 
 #model-select {
-  background: var(--panel); color: var(--text); border: 1px solid transparent;
+  background: var(--panel); color: var(--text); border: 1px solid var(--input-border);
   border-radius: 8px; padding: 6px 10px; font: inherit; min-width: 260px;
+}
+#model-select optgroup { color: var(--text-dim); font-style: normal; }
+
+#models-json {
+  width: 100%; min-height: 260px; margin-top: 8px;
+  background: var(--code-bg); color: var(--text); border: 1px solid var(--input-border);
+  border-radius: 10px; padding: 10px 12px;
+  font: 12.5px/1.5 "SF Mono", ui-monospace, Menlo, monospace;
+  resize: vertical;
+}
+#models-json.hidden, #models-save.hidden, #models-reload.hidden { display: none; }
+#models-save, #models-reload {
+  background: var(--panel); color: var(--text); border: 1px solid var(--input-border);
+  border-radius: 8px; padding: 6px 16px; cursor: pointer; font: inherit;
 }
 
 .ext-item {
