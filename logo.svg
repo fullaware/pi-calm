@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Pi Calm logo: sunset low in the sky, stars above, gradient down to the
-     horizon where the sun is just leaving sight. Square, 1024x1024. -->
+     horizon at the bottom of the square where the sun is just leaving sight.
+     Square, 1024x1024. Sun spans 1/4 of the width, centered at the bottom. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <!-- Sky: deep night at the top warming to sunset at the horizon -->
@@ -8,8 +9,8 @@
       <stop offset="0"    stop-color="#0b0e1a"/>
       <stop offset="0.45" stop-color="#1b1f3a"/>
       <stop offset="0.68" stop-color="#4a2c53"/>
-      <stop offset="0.84" stop-color="#a34a5e"/>
-      <stop offset="0.94" stop-color="#e8845a"/>
+      <stop offset="0.86" stop-color="#a34a5e"/>
+      <stop offset="0.95" stop-color="#e8845a"/>
       <stop offset="1"    stop-color="#f7b267"/>
     </linearGradient>
     <!-- Sun glow -->
@@ -23,14 +24,14 @@
       <stop offset="0" stop-color="#ffe3b0"/>
       <stop offset="1" stop-color="#ff8c5a"/>
     </linearGradient>
-    <!-- Sea/ground below the horizon -->
+    <!-- Ground below the horizon -->
     <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#3a2440"/>
       <stop offset="1" stop-color="#141021"/>
     </linearGradient>
     <!-- Clip so the sun is cut by the horizon: just leaving sight -->
     <clipPath id="aboveHorizon">
-      <rect x="0" y="0" width="1024" height="800"/>
+      <rect x="0" y="0" width="1024" height="880"/>
     </clipPath>
   </defs>
 
@@ -63,19 +64,20 @@
   </g>
 
   <!-- Sun glow (clipped at the horizon) -->
-  <circle cx="512" cy="800" r="260" fill="url(#glow)" clip-path="url(#aboveHorizon)" opacity="0.8"/>
+  <circle cx="512" cy="880" r="340" fill="url(#glow)" clip-path="url(#aboveHorizon)" opacity="0.85"/>
 
-  <!-- Sun: only a sliver above the horizon — just leaving sight -->
-  <circle cx="512" cy="848" r="86" fill="url(#sun)" clip-path="url(#aboveHorizon)"/>
+  <!-- Sun: diameter 256 = 1/4 of the square, centered at the bottom edge,
+       clipped by the horizon so only the top arc shows -->
+  <circle cx="512" cy="940" r="128" fill="url(#sun)" clip-path="url(#aboveHorizon)"/>
 
-  <!-- Ground / sea below the horizon -->
-  <rect x="0" y="800" width="1024" height="224" fill="url(#ground)"/>
+  <!-- Ground below the horizon -->
+  <rect x="0" y="880" width="1024" height="144" fill="url(#ground)"/>
 
   <!-- Faint reflection of the sun on the water -->
-  <ellipse cx="512" cy="830" rx="120" ry="10" fill="#ff9e64" opacity="0.35"/>
-  <ellipse cx="512" cy="862" rx="70"  ry="6"  fill="#ff9e64" opacity="0.2"/>
-  <ellipse cx="512" cy="892" rx="40"  ry="4"  fill="#ff9e64" opacity="0.12"/>
+  <ellipse cx="512" cy="906" rx="150" ry="11" fill="#ff9e64" opacity="0.35"/>
+  <ellipse cx="512" cy="942" rx="85"  ry="7"  fill="#ff9e64" opacity="0.2"/>
+  <ellipse cx="512" cy="976" rx="46"  ry="5"  fill="#ff9e64" opacity="0.12"/>
 
   <!-- Horizon line -->
-  <rect x="0" y="798" width="1024" height="3" fill="#ffc98a" opacity="0.8"/>
+  <rect x="0" y="878" width="1024" height="3" fill="#ffc98a" opacity="0.8"/>
 </svg>
