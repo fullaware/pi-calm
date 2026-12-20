@@ -46,13 +46,10 @@
         <div class="row" style="margin-top:10px">
           <label>Custom models</label>
           <button id="edit-models">Edit models.json</button>
+          <button id="models-reload">Reload list</button>
         </div>
-        <textarea id="models-json" class="hidden" spellcheck="false"></textarea>
-        <div class="row">
-          <span></span>
-          <button id="models-save" class="hidden">Save</button>
-          <button id="models-reload" class="hidden">Reload</button>
-        </div>
+        <p class="hint">Edits open in your default JSON editor; use Reload
+        list afterwards (a Pi restart is needed for brand-new providers).</p>
 
     <h3>Extensions</h3>
     <p class="hint">Pi extensions add superpowers. These are the recommended ones —
@@ -84,6 +81,7 @@
   </div>
 </div>
 
+<script src="core.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

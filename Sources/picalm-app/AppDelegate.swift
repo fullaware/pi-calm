@@ -46,7 +46,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.postToWeb("pi", line) }
         }
         pi.start()
-        pi.selfCheckModelsFileText()
 
         applyTheme()
         window.makeFirstResponder(webView)
@@ -101,31 +100,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         postToWeb("theme", theme.json)
     }
 
-    func writeModelsFile(_ text: String?) {
-        guard let text else { postToWeb("models_msg", "\"Nothing to save.\""); return }
-        if let err = pi.writeModelsFile(text) {
-            postToWeb("models_msg", "\(jsString(err))")
-            return
-        }
-        postToWeb("models_msg", "\"Saved. Restart Pi to pick up the change.\"")
-        pi.send("{\"id\":\"models\",\"type\":\"get_available_models\"}\n")
+    // models.json is edited in the system's default JSON editor.
+    func openModelsFile() {
+        NSWorkspace.shared.open(pi.modelsFileURL)
     }
-}
-
-// Minimal JSON string escaping for the tiny values pushed from Swift.
-func jsString(_ s: String) -> String {
-    var out = "\""
-    for c in s {
-        switch c {
-        case "\"": out.append("\\\"")
-        case "\\": out.append("\\\\")
-        case "\n": out.append("\\n")
-        case "\r": out.append("\\r")
-        case "\t": out.append("\\t")
-        default: out.append(c)
-        }
-    }
-    return out + "\""
 }
 
 extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
@@ -176,18 +154,8 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "request_models":
                 delegate?.postToWeb("models", delegate?.pi.modelsJSON ?? "[]")
                 return
-            case "read_models_file":
-                // Passed as a JSON string literal: the pretty-printed file has
-                // newlines inside string values, which break a bare expression.
-                delegate?.postToWeb("models_file",
-                                    jsString(delegate?.pi.modelsFileText() ?? "{}"))
-                return
-            case "write_models_file":
-                guard let text = body["text"] as? String else {
-                    delegate?.postToWeb("models_msg", "\"Nothing to save.\"")
-                    return
-                }
-                delegate?.writeModelsFile(text)
+            case "open_models_file":
+                delegate?.openModelsFile()
                 return
             default: break
             }

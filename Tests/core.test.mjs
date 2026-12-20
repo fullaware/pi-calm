@@ -1,0 +1,126 @@
+// node:test suite for Web/core.js — the pure UI logic.
+// Run: node --test tests/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const core = require("../Sources/pi-calm/Web/core.js");
+
+// ---------------------------------------------------------------- markdown
+
+test("markdown: headings, bold, code, links", () => {
+  assert.equal(core.markdown("# Title"), "<h1>Title</h1>");
+  assert.equal(core.markdown("**bold**"), "<p><strong>bold</strong></p>");
+  assert.equal(core.markdown("`code`"), "<p><code>code</code></p>");
+  assert.equal(
+    core.markdown("[x](https://a.b)"),
+    '<p><a href="https://a.b" target="_blank">x</a></p>');
+});
+
+test("markdown: escapes html in source", () => {
+  assert.equal(core.markdown("<script>alert(1)</script>"),
+    "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>");
+});
+
+test("markdown: fenced code keeps contents verbatim", () => {
+  const out = core.markdown("```\nlet x = 1 < 2;\n```");
+  assert.equal(out, "<pre><code>let x = 1 &lt; 2;</code></pre>");
+});
+
+test("markdown: lists and blockquotes", () => {
+  assert.equal(core.markdown("- a\n- b"), "<ul><li>a</li><li>b</li></ul>");
+  assert.equal(core.markdown("1. a"), "<ol><li>a</li></ol>");
+  assert.equal(core.markdown("> quoted"), "<blockquote>quoted</blockquote>");
+});
+
+test("markdown: table", () => {
+  const out = core.markdown("| a | b |\n|---|---|\n| 1 | 2 |");
+  assert.ok(out.startsWith("<table><tr><th>a</th><th>b</th></tr>"));
+  assert.ok(out.includes("<tr><td>1</td><td>2</td></tr>"));
+});
+
+test("markdown: hr", () => {
+  assert.equal(core.markdown("---"), "<hr>");
+});
+
+test("textOf and collectText", () => {
+  assert.equal(core.textOf("plain"), "plain");
+  assert.equal(core.collectText([{ type: "text", text: "a" },
+    { type: "toolCall", name: "x" }, { type: "text", text: "b" }]), "a\nb");
+  assert.equal(core.collectText(null), "");
+});
+
+test("summarizeToolArgs", () => {
+  assert.equal(core.summarizeToolArgs("bash", { command: "ls\nsecond" }), "ls");
+  assert.equal(core.summarizeToolArgs("read", { path: "/a/b" }), "/a/b");
+  assert.equal(core.summarizeToolArgs("read", null), "");
+  assert.equal(core.summarizeToolArgs("search", { query: "q" }), "q");
+  assert.equal(core.summarizeToolArgs("x", { other: 1 }), "");
+});
+
+// ---------------------------------------------------------------- models
+
+const SAMPLE = [
+  { id: "accounts/fireworks/models/deepseek-v4p1-flash", provider: "fireworks" },
+  { id: "pensive", provider: "pensive", name: "Qwen4 + Pensive memory", contextWindow: 512000 },
+  { id: "qwen4", provider: "studio96" },
+];
+
+test("groupModelsByProvider keeps slash-bearing ids intact", () => {
+  const g = core.groupModelsByProvider(SAMPLE);
+  assert.equal(g.size, 3);
+  assert.deepEqual(g.get("fireworks").map((m) => m.id),
+    ["accounts/fireworks/models/deepseek-v4p1-flash"]);
+  // The old bug: splitting the id on "/" produced provider "accounts".
+  assert.ok(!g.has("accounts"));
+});
+
+test("groupModelsByProvider handles empty and missing provider", () => {
+  assert.equal(core.groupModelsByProvider([]).size, 0);
+  assert.equal(core.groupModelsByProvider(null).size, 0);
+  const g = core.groupModelsByProvider([{ id: "solo" }]);
+  assert.ok(g.has("solo"));   // falls back to id as the group key
+});
+
+test("modelOptionLabel marks only the active model", () => {
+  assert.equal(core.modelOptionLabel({ id: "a", name: "A" }, "b"), "A");
+  assert.equal(core.modelOptionLabel({ id: "a" }, "a"), "a  ✓");
+  assert.equal(core.modelOptionLabel({ id: "a" }, null), "a");
+});
+
+test("modelNote", () => {
+  assert.ok(core.modelNote(SAMPLE, 3).startsWith("3 models across 3 providers"));
+  assert.equal(core.modelNote([], 0), "No models configured.");
+});
+
+test("activeModelLine formats name, provider, context", () => {
+  assert.equal(
+    core.activeModelLine(SAMPLE[1]),
+    "Qwen4 + Pensive memory  ·  pensive  ·  512k ctx");
+  assert.equal(core.activeModelLine({ id: "x" }), "x  ·  ");
+  assert.equal(core.activeModelLine(null), "");
+});
+
+// ---------------------------------------------------------------- sessions
+
+test("sessionLabelText: first user message, escapes resolved", () => {
+  const line = '{"role":"user","content":"hello\\nworld"}';
+  assert.equal(core.sessionLabelText(line, "/x/2026-01-01T10_00.jsonl"),
+    "hello world");
+});
+
+test("sessionLabelText: long message truncated to 70", () => {
+  const long = "x".repeat(100);
+  const out = core.sessionLabelText(`"role":"user","content":"${long}"`, "/p/f.jsonl");
+  assert.equal(out.length, 70);
+});
+
+test("sessionLabelText: falls back to the filename date", () => {
+  const out = core.sessionLabelText("", "/s/--Users--/2026-12-20T09-15-30_abc.jsonl");
+  assert.equal(out, "2026-12-20 09-15-30");
+});
+
+test("sessionLabelText: never empty", () => {
+  assert.equal(core.sessionLabelText("", ""), "(chat)");
+});

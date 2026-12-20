@@ -40,8 +40,8 @@ sessions — because it *is* Pi. The app just removes the terminal.
   (name · provider · context window). "Switch to" is a provider-grouped picker
   over every configured model — Pi's `get_available_models` returns ~77 across
   many providers — with a ✓ marking the active one. "Edit models.json" opens
-  `~/.pi/agent/models.json` in place so you can add, remove or change your own
-  providers and models; it is validated on save and a `.bak` is kept beside it.
+  `~/.pi/agent/models.json` in your system default JSON editor; "Reload list"
+  re-queries Pi afterwards (a Pi restart is needed for brand-new providers).
 - **Extension installer with plain-English explanations.** The recommended
   pi.dev extensions are presented in Settings with a one-line "why would a
   non-coder want this" description and an Install button:
@@ -96,6 +96,17 @@ Design rules borrowed from Tach:
 open dist/PiCalm.app
 ```
 
+## Tests
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test   # core logic (XCTest)
+node --test tests/                                                   # Web/core.js logic
+```
+
+The executable is thin glue; everything testable lives in `PicalmCore`
+(Swift) and `Web/core.js` (JS) — JSONL framing, model grouping, the markdown
+renderer, theme slots, session labelling.
+
 Requires `pi` (the pi.dev coding agent) installed — the app shells out to it
 through a login shell, so the user's normal PATH applies.
 
@@ -106,5 +117,6 @@ through a login shell, so the user's normal PATH applies.
 | M1 — chat shell: RPC bridge, streaming, markdown rendering | done |
 | M2 — themes (dark default + light), model switcher, extension installer | done |
 | M5 — active model display, provider-grouped picker, models.json editor | done |
+| M6 — test suites (swift test + node --test) for the core logic | done |
 | M3 — HTML document rendering, tool-activity lines, session continuity | done |
 | M4 — session picker, new chat, fine-grained color controls | done |

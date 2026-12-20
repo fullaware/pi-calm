@@ -1,0 +1,153 @@
+/* Pi Calm core logic — pure functions, no DOM. Loaded by index.html and by
+   tests/core.test.mjs. Anything here must stay side-effect free. */
+
+// ---------------------------------------------------------------- markdown
+
+// Small dependency-free markdown subset: headings, bold/italic, inline code,
+// fenced code, links, lists, blockquotes, tables, hr. Enough for chat output.
+function esc(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function inline(s) {
+  return s
+    .replace(/`([^`]+)`/g, (_, c) => "<code>" + c + "</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
+      '<a href="$2" target="_blank">$1</a>');
+}
+
+function markdown(src) {
+  const out = [];
+  const lines = esc(src).split("\n");
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^```/.test(line)) {                       // fenced code
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push("<pre><code>" + buf.join("\n") + "</code></pre>");
+      continue;
+    }
+    const h = line.match(/^(#{1,6})\s+(.*)/);
+    if (h) { out.push(`<h${h[1].length}>` + inline(h[2]) + `</h${h[1].length}>`); i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+    // Lines are already HTML-escaped, so a blockquote starts with &gt;.
+    if (/^&gt;\s?/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^&gt;\s?/.test(lines[i])) buf.push(lines[i++].replace(/^&gt;\s?/, ""));
+      out.push("<blockquote>" + inline(buf.join(" ")) + "</blockquote>");
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(line) || /^\s*\d+\.\s+/.test(line)) {
+      const ordered = /^\s*\d+\.\s+/.test(line);
+      const buf = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i]))
+        buf.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ""));
+      const tag = ordered ? "ol" : "ul";
+      out.push(`<${tag}>` + buf.map((b) => "<li>" + inline(b) + "</li>").join("") + `</${tag}>`);
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1])) {
+      // table: header | separator | body rows
+      const cells = (r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => inline(c.trim()));
+      const head = cells(line);
+      i += 2;
+      const body = [];
+      while (i < lines.length && lines[i].includes("|")) body.push(cells(lines[i++]));
+      out.push("<table><tr>" + head.map((c) => "<th>" + c + "</th>").join("") + "</tr>" +
+        body.map((r) => "<tr>" + r.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("") +
+        "</table>");
+      continue;
+    }
+    if (line.trim() === "") { i++; continue; }
+    out.push("<p>" + inline(line) + "</p>");
+    i++;
+  }
+  return out.join("");
+}
+
+function textOf(content) {
+  if (typeof content === "string") return content;
+  return (content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+}
+
+function collectText(content) {
+  return (content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+}
+
+function summarizeToolArgs(name, args) {
+  if (!args) return "";
+  const a = args;
+  if (name === "bash") return (a.command || "").split("\n")[0].slice(0, 80);
+  if (a.path) return String(a.path).slice(0, 80);
+  if (a.url) return String(a.url).slice(0, 80);
+  if (a.query) return String(a.query).slice(0, 80);
+  return "";
+}
+
+// ---------------------------------------------------------------- models
+
+// Model ids contain "/" (e.g. accounts/fireworks/models/…), so the provider
+// always comes from the model object — never parsed out of the id.
+
+function groupModelsByProvider(models) {
+  const byProvider = new Map();
+  for (const m of models || []) {
+    const key = m.provider || m.id;
+    if (!byProvider.has(key)) byProvider.set(key, []);
+    byProvider.get(key).push(m);
+  }
+  return byProvider;
+}
+
+function byModelName(a, b) {
+  return (a.name || a.id).localeCompare(b.name || b.id);
+}
+
+// Option label; the active model is marked with ✓.
+function modelOptionLabel(m, activeId) {
+  return (m.name || m.id) + (m.id === activeId ? "  ✓" : "");
+}
+
+function modelNote(models, providerCount) {
+  const n = (models || []).length;
+  return n
+    ? `${n} models across ${providerCount} providers. Pick one to switch; `
+      + "Edit models.json to add or remove your own."
+    : "No models configured.";
+}
+
+function activeModelLine(model) {
+  if (!model) return "";
+  return (model.name || model.id)
+    + "  ·  " + (model.provider || "")
+    + (model.contextWindow ? "  ·  " + Math.round(model.contextWindow / 1000) + "k ctx" : "");
+}
+
+// ---------------------------------------------------------------- sessions
+
+// First user message of a session file labels the chat; fall back to the
+// date in the filename. Pure: takes the grep output and the file path.
+function sessionLabelText(grepOutput, path) {
+  const m = grepOutput.match(/"role":"user","content":"((?:[^"\\]|\\.)*)"/);
+  let text = m ? m[1].replace(/\\n/g, " ").slice(0, 70) : "";
+  if (!text) {
+    const base = path.split("/").pop();
+    text = base.replace(/\.jsonl$/, "").slice(0, 19).replace("T", " ");
+  }
+  return text || "(chat)";
+}
+
+// ---------------------------------------------------------------- node export
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    esc, inline, markdown, textOf, collectText, summarizeToolArgs,
+    groupModelsByProvider, byModelName, modelOptionLabel, modelNote,
+    activeModelLine, sessionLabelText,
+  };
+}

@@ -36,13 +36,6 @@ window.picalm = {
   models(json) {
     fillModelSelect(JSON.parse(json));
   },
-  models_file(obj) {
-    // Swift sends a JSON object; stringify it for the textarea.
-    $("models-json").value = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
-  },
-  models_msg(text) {
-    $("model-note").textContent = text;
-  },
 };
 
 function handle(rec) {
@@ -205,91 +198,8 @@ input.addEventListener("keydown", (e) => {
 input.addEventListener("input", autoGrow);
 
 // ---------------------------------------------------------------- markdown
-
-// Small dependency-free markdown subset: headings, bold/italic, inline code,
-// fenced code, links, lists, blockquotes, tables, hr. Enough for chat output.
-function esc(s) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function inline(s) {
-  return s
-    .replace(/`([^`]+)`/g, (_, c) => "<code>" + c + "</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
-      '<a href="$2" target="_blank">$1</a>');
-}
-
-function markdown(src) {
-  const out = [];
-  const lines = esc(src).split("\n");
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (/^```/.test(line)) {                       // fenced code
-      const buf = [];
-      i++;
-      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
-      i++;
-      out.push("<pre><code>" + buf.join("\n") + "</code></pre>");
-      continue;
-    }
-    const h = line.match(/^(#{1,6})\s+(.*)/);
-    if (h) { out.push(`<h${h[1].length}>` + inline(h[2]) + `</h${h[1].length}>`); i++; continue; }
-    if (/^\s*(---|\*\*\*)\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
-    if (/^>\s?/.test(line)) {                      // blockquote
-      const buf = [];
-      while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
-      out.push("<blockquote>" + inline(buf.join(" ")) + "</blockquote>");
-      continue;
-    }
-    if (/^\s*[-*]\s+/.test(line) || /^\s*\d+\.\s+/.test(line)) {
-      const ordered = /^\s*\d+\.\s+/.test(line);
-      const buf = [];
-      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i]))
-        buf.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ""));
-      const tag = ordered ? "ol" : "ul";
-      out.push(`<${tag}>` + buf.map((b) => "<li>" + inline(b) + "</li>").join("") + `</${tag}>`);
-      continue;
-    }
-    if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1])) {
-      // table: header | separator | body rows
-      const cells = (r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => inline(c.trim()));
-      const head = cells(line);
-      i += 2;
-      const body = [];
-      while (i < lines.length && lines[i].includes("|")) body.push(cells(lines[i++]));
-      out.push("<table><tr>" + head.map((c) => "<th>" + c + "</th>").join("") + "</tr>" +
-        body.map((r) => "<tr>" + r.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("") +
-        "</table>");
-      continue;
-    }
-    if (line.trim() === "") { i++; continue; }
-    out.push("<p>" + inline(line) + "</p>");
-    i++;
-  }
-  return out.join("");
-}
-
-function textOf(content) {
-  if (typeof content === "string") return content;
-  return (content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
-}
-
-function collectText(content) {
-  return (content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
-}
-
-function summarizeToolArgs(name, args) {
-  if (!args) return "";
-  const a = args;
-  if (name === "bash") return (a.command || "").split("\n")[0].slice(0, 80);
-  if (a.path) return String(a.path).slice(0, 80);
-  if (a.url) return String(a.url).slice(0, 80);
-  if (a.query) return String(a.query).slice(0, 80);
-  return "";
-}
+// (esc/inline/markdown/textOf/collectText/summarizeToolArgs live in core.js,
+//  which index.html loads before this file and the tests require directly.)
 
 // ---------------------------------------------------------------- settings
 
@@ -367,35 +277,22 @@ function fillModelSelect(models) {
   const sel = $("model-select");
   const prev = activeModelId;
   sel.innerHTML = "";
-  const byProvider = new Map();
-  for (const m of allModels) {
-    const key = m.provider || m.id;
-    if (!byProvider.has(key)) byProvider.set(key, []);
-    byProvider.get(key).push(m);
-  }
+  const byProvider = groupModelsByProvider(allModels);
   for (const provider of [...byProvider.keys()].sort()) {
     const group = document.createElement("optgroup");
     group.label = provider;
-    for (const m of byProvider.get(provider).sort(byName)) {
+    for (const m of byProvider.get(provider).sort(byModelName)) {
       const opt = document.createElement("option");
       opt.value = m.id;
-      opt.textContent = (m.name || m.id) +
-        (m.id === activeModelId ? "  ✓" : "");
+      opt.textContent = modelOptionLabel(m, activeModelId);
       group.appendChild(opt);
     }
     sel.appendChild(group);
   }
   if (prev && byProvider.has(prevProviderOf(prev))) sel.value = prev;
-  const own = byProvider.size;
-  $("model-note").textContent = allModels.length
-    ? `${allModels.length} models across ${own} providers. Pick one to switch; `
-      + "Edit models.json to add or remove your own."
-    : "No models configured.";
+  $("model-note").textContent = modelNote(allModels, byProvider.size);
 }
 
-function byName(a, b) {
-  return (a.name || a.id).localeCompare(b.name || b.id);
-}
 function prevProviderOf(id) {
   const m = allModels.find((x) => x.id === id);
   return m ? (m.provider || m.id) : null;
@@ -418,31 +315,17 @@ function setModelLabel(model) {
   activeModelId = model.id;
   $("model-label").textContent = model.name || model.id;
   const am = $("active-model");
-  if (am) {
-    am.textContent = (model.name || model.id)
-      + "  ·  " + (model.provider || "")
-      + (model.contextWindow ? "  ·  " + Math.round(model.contextWindow / 1000) + "k ctx" : "");
-  }
+  if (am) am.textContent = activeModelLine(model);
 }
 
-// models.json editor: read the file, edit as JSON, validate, save.
+// models.json opens in the system default editor; Reload re-queries pi.
 $("edit-models").addEventListener("click", () => {
-  const ta = $("models-json");
-  const hidden = ta.classList.contains("hidden");
-  ta.classList.toggle("hidden");
-  $("models-save").classList.toggle("hidden", hidden);
-  $("models-reload").classList.toggle("hidden", hidden);
-  $("edit-models").textContent = hidden ? "Close editor" : "Edit models.json";
-  if (hidden) window.picalmSend({ type: "read_models_file" });
+  window.picalmSend({ type: "open_models_file" });
 });
 
 $("models-reload").addEventListener("click", () => {
-  window.picalmSend({ type: "read_models_file" });
-  $("model-note").textContent = "Reverted to the saved file.";
-});
-
-$("models-save").addEventListener("click", () => {
-  window.picalmSend({ type: "write_models_file", text: $("models-json").value });
+  $("model-note").textContent = "Reloading…";
+  window.picalmSend({ type: "get_available_models" });
 });
 
 function renderExtensions() {
@@ -517,13 +400,7 @@ async function sessionLabel(path) {
     "grep -m1 '\"role\":\"user\"' " + JSON.stringify(path) + " | head -c 400",
     excludeFromContext: true });
   const line = (rec && rec.data && rec.data.output) || "";
-  const m = line.match(/"role":"user","content":"((?:[^"\\]|\\.)*)"/);
-  let text = m ? m[1].replace(/\\n/g, " ").slice(0, 70) : "";
-  if (!text) {
-    const base = path.split("/").pop();
-    text = base.replace(/\.jsonl$/, "").slice(0, 19).replace("T", " ");
-  }
-  return text || "(chat)";
+  return sessionLabelText(line, path);
 }
 
 async function switchTo(path) {

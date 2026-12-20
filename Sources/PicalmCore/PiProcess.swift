@@ -20,67 +20,10 @@ final class PiProcess {
         return "\(home)/.pi/agent/bin/pi"
     }
 
-    // ~/.pi/agent/models.json — the user's own providers and models.
-    var modelsFileURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".pi/agent/models.json")
-    }
-
-    // Pretty-printed contents for the in-app editor; "{}" when unreadable.
-    func modelsFileText() -> String {
-        guard let data = try? Data(contentsOf: modelsFileURL),
-              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let raw = try? JSONSerialization.data(withJSONObject: obj,
-                                                    options: [.prettyPrinted, .sortedKeys])
-        else { return "{}" }
-        return String(data: raw, encoding: .utf8) ?? "{}"
-    }
-
-    // Self-check: the editor payload must survive a round trip through JS.
-    // Pretty-printed JSON has newlines inside string values, so it can only be
-    // sent as a string literal, never as a bare expression.
-    func selfCheckModelsFileText() {
-        let text = modelsFileText()
-        let escaped = jsString(text)
-        guard let data = escaped.data(using: .utf8),
-              let unescaped = (try? JSONSerialization.jsonObject(with: data)) as? String,
-              unescaped == text else {
-            NSLog("pi-calm: models file JS round trip failed")
-            return
-        }
-    }
-
-    // Validate + write the editor contents. Returns an error message or nil.
-    // A .bak sits next to it so a bad edit is recoverable by hand.
-    func writeModelsFile(_ text: String) -> String? {
-        guard let data = text.data(using: .utf8),
-              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        else { return "Not valid JSON." }
-        guard let providers = obj["providers"] as? [String: Any] else {
-            return "Expected a top-level \"providers\" object."
-        }
-        for (name, p) in providers {
-            let pv = p as? [String: Any] ?? [:]
-            if (pv["baseUrl"] as? String)?.isEmpty != false {
-                return "Provider \"\(name)\" has no baseUrl."
-            }
-            let models = pv["models"] as? [Any] ?? []
-            for (i, m) in models.enumerated() {
-                let mv = m as? [String: Any] ?? [:]
-                if (mv["id"] as? String)?.isEmpty != false {
-                    return "Model \(i + 1) in provider \"\(name)\" has no id."
-                }
-            }
-        }
-        let backup = modelsFileURL.appendingPathExtension("bak")
-        try? FileManager.default.removeItem(at: backup)
-        // .copyItem fails when the destination exists; plain copy lets the
-        // previous backup be replaced instead.
-        try? FileManager.default.copyItem(at: modelsFileURL, to: backup)
-        do { try text.write(to: modelsFileURL, atomically: true, encoding: .utf8) }
-        catch { return "Could not write: \(error.localizedDescription)" }
-        return nil
-    }
+    // ~/.pi/agent/models.json — the user's own providers and models. Opened
+    // in the system default editor; "Reload list" re-queries pi afterwards.
+    var modelsFileURL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent(".pi/agent/models.json")
 
     func start() {
         let p = Process()
@@ -128,9 +71,9 @@ final class PiProcess {
 
     private func consume(_ fh: FileHandle) {
         buffer.append(fh.availableData)
-        while let nl = buffer.firstIndex(of: 0x0A) {
-            let lineData = buffer[buffer.startIndex..<nl]
-            buffer = buffer[buffer.index(after: nl)...]
+        let (lines, rest) = splitJsonLines(buffer)
+        buffer = rest
+        for lineData in lines {
             guard let line = String(data: lineData, encoding: .utf8)?
                 .trimmingCharacters(in: .whitespaces), !line.isEmpty else { continue }
             inspect(line)
@@ -138,8 +81,8 @@ final class PiProcess {
         }
     }
 
-    // Cache model list + current model for the settings UI.
-    private func inspect(_ line: String) {
+    // Cache model list + current model for the settings UI. Internal for tests.
+    func inspect(_ line: String) {
         guard let d = line.data(using: .utf8),
               let obj = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
               obj["type"] as? String == "response", obj["success"] as? Bool == true,
