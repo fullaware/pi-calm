@@ -23,6 +23,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.picalmSend = function (obj) {
                 window.webkit.messageHandlers.toPi.postMessage(obj);
             };
+            window.addEventListener("error", function (e) {
+                var d = e.error || {};
+                window.picalmSend({ type: "js_error",
+                    message: String(d.stack || d.message || e.message),
+                    source: String(e.filename), line: e.lineno });
+            });
             """,
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
         handlers.delegate = self
@@ -50,6 +56,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         applyTheme()
         window.makeFirstResponder(webView)
+
+        if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                let js = "JSON.stringify({"
+                    + "sel: !!document.getElementById('model-select'),"
+                    + "note: !!document.getElementById('model-note'),"
+                    + "label: !!document.getElementById('model-label'),"
+                    + "opts: (document.getElementById('model-select')||{options:[]}).options.length,"
+                    + "core: typeof groupModelsByProvider,"
+                    + "picalm: typeof window.picalm,"
+                    + "coreFile: typeof markdown})"
+                self.webView.evaluateJavaScript(js) { result, error in
+                    debugLog("diag: \(result.map { String(describing: $0) } ?? "nil")"
+                        + " err: \(error?.localizedDescription ?? "none")")
+                    // Probe: does picalmSend work from inside evaluateJavaScript?
+                    self.webView.evaluateJavaScript(
+                        "window.picalmSend({type:'dbg2', msg:'from eval'})") { _, e2 in
+                        debugLog("dbg2 eval err: \(e2?.localizedDescription ?? "none")")
+                    }
+                }
+            }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
@@ -63,7 +91,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // JS -> Swift
     func postToWeb(_ type: String, _ payload: String) {
         let js = "window.picalm && window.picalm.\(type)(\(payload))"
-        webView.evaluateJavaScript(js, completionHandler: nil)
+        let debug = ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1"
+        if debug { debugLog("push [\(type)]: \(payload.count) bytes") }
+        webView.evaluateJavaScript(js) { _, error in
+            if debug, let error {
+                debugLog("js-error [\(type)]: \(error.localizedDescription)")
+            }
+        }
     }
 
     func applyTheme() {
@@ -142,6 +176,9 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
         guard let body = msg.body as? [String: Any] else { return }
         // UI-level commands handled in Swift, not forwarded to pi.
         if let t = body["type"] as? String {
+            if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
+                debugLog("recv: \(t)")
+            }
             switch t {
             case "set_theme":
                 delegate?.setTheme(name: body["theme"] as? String)
@@ -157,6 +194,9 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "open_models_file":
                 delegate?.openModelsFile()
+                return
+            case "js_error":
+                debugLog("page-error: \(body["message"] ?? "?") @ \(body["source"] ?? "?"):\(body["line"] ?? "?")")
                 return
             default: break
             }

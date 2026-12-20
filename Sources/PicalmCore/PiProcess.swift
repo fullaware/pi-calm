@@ -1,7 +1,7 @@
 import Foundation
 
 // PICALM_DEBUG=1 appends RPC traffic to /tmp/picalm-debug.log.
-func debugLog(_ s: String) {
+public func debugLog(_ s: String) {
     let url = URL(fileURLWithPath: "/tmp/picalm-debug.log")
     guard let fh = try? FileHandle(forWritingTo: url) else {
         try? "".write(to: url, atomically: true, encoding: .utf8)
@@ -118,6 +118,9 @@ public final class PiProcess {
         if isModels, let data = obj["data"] as? [String: Any], data["models"] != nil,
            let raw = try? JSONSerialization.data(withJSONObject: data["models"]!) {
             modelsJSON = String(data: raw, encoding: .utf8) ?? modelsJSON
+            if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
+                debugLog("inspect: cached \(modelsJSON.count) bytes")
+            }
             DispatchQueue.main.async { self.onLine?("{\"type\":\"models_ready\"}") }
         }
         if id == "state", let data = obj["data"] as? [String: Any],

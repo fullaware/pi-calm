@@ -22,9 +22,12 @@ function send(obj) {
 
 window.picalm = {
   pi(line) {
+    // postToWeb evaluates the payload as a JS expression, so lines usually
+    // arrive already-parsed; accept a string too.
     let rec;
-    try { rec = JSON.parse(line); } catch { return; }
-    handle(rec);
+    try { rec = typeof line === "string" ? JSON.parse(line) : line; } catch { return; }
+    try { handle(rec); }
+    catch (e) { window.picalmSend({ type: "js_error", message: "pi: " + (e.stack || e) }); }
   },
   theme(t) {
     const r = document.documentElement.style;
@@ -34,7 +37,10 @@ window.picalm = {
       b.classList.toggle("active", b.dataset.theme === currentThemeName));
   },
   models(json) {
-    fillModelSelect(JSON.parse(json));
+    // postToWeb evaluates the payload as a JS expression, so this usually
+    // arrives as an already-parsed array; accept a string too.
+    try { fillModelSelect(typeof json === "string" ? JSON.parse(json) : json); }
+    catch (e) { window.picalmSend({ type: "js_error", message: "models: " + (e.stack || e) }); }
   },
 };
 
