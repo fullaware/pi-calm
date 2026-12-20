@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Pi Calm logo: sunset low in the sky, stars above, gradient down to the
      horizon at the bottom of the square where the sun is just leaving sight.
-     Square, 1024x1024. Sun spans 1/4 of the width, centered at the bottom. -->
+     Square, 1024x1024. Sun spans most of the bottom edge. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <!-- Sky: deep night at the top warming to sunset at the horizon -->
@@ -38,45 +38,34 @@
   <!-- Sky -->
   <rect width="1024" height="1024" fill="url(#sky)"/>
 
-  <!-- Stars: denser and brighter toward the top -->
-  <g fill="#eef1ff">
-    <circle cx="120" cy="90"  r="3.2" opacity="0.95"/>
-    <circle cx="310" cy="150" r="2.2" opacity="0.7"/>
-    <circle cx="505" cy="70"  r="2.8" opacity="0.9"/>
-    <circle cx="700" cy="130" r="2.0" opacity="0.65"/>
-    <circle cx="890" cy="80"  r="3.0" opacity="0.9"/>
-    <circle cx="215" cy="260" r="1.8" opacity="0.55"/>
-    <circle cx="420" cy="230" r="2.4" opacity="0.75"/>
-    <circle cx="640" cy="270" r="1.8" opacity="0.5"/>
-    <circle cx="830" cy="220" r="2.2" opacity="0.7"/>
-    <circle cx="90"  cy="380" r="1.6" opacity="0.45"/>
-    <circle cx="300" cy="400" r="1.6" opacity="0.4"/>
-    <circle cx="560" cy="360" r="1.8" opacity="0.5"/>
-    <circle cx="760" cy="410" r="1.5" opacity="0.4"/>
-    <circle cx="950" cy="350" r="1.7" opacity="0.5"/>
-    <circle cx="170" cy="520" r="1.4" opacity="0.35"/>
-    <circle cx="470" cy="500" r="1.4" opacity="0.3"/>
-    <circle cx="880" cy="520" r="1.4" opacity="0.35"/>
-    <!-- A few four-point sparkle stars -->
-    <path d="M 250 180 l 4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4 z" opacity="0.9"/>
-    <path d="M 780 300 l 3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z" opacity="0.7"/>
-    <path d="M 600 160 l 3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z" opacity="0.8"/>
+  <!-- Four sparkle stars -->
+  <g fill="#f4f6ff">
+    <path d="M 212,90  Q 212,158 280,158 Q 212,158 212,226
+             Q 212,158 144,158 Q 212,158 212,90 Z"/>
+    <path d="M 438,42  Q 438,96  492,96  Q 438,96  438,150
+             Q 438,96  384,96  Q 438,96  438,42 Z"/>
+    <path d="M 660,154 Q 660,202 708,202 Q 660,202 660,250
+             Q 660,202 612,202 Q 660,202 660,154 Z"/>
+    <path d="M 850,92  Q 850,130 888,130 Q 850,130 850,168
+             Q 850,130 812,130 Q 850,130 850,92 Z"/>
   </g>
 
-  <!-- Sun glow (clipped at the horizon) -->
-  <circle cx="512" cy="880" r="340" fill="url(#glow)" clip-path="url(#aboveHorizon)" opacity="0.85"/>
+  <!-- Glow: a wide flat dome resting on the horizon -->
+  <ellipse cx="512" cy="880" rx="520" ry="205" fill="url(#glow)"
+           clip-path="url(#aboveHorizon)" opacity="0.9"/>
 
-  <!-- Sun: diameter 256 = 1/4 of the square, centered at the bottom edge,
-       clipped by the horizon so only the top arc shows -->
-  <circle cx="512" cy="940" r="128" fill="url(#sun)" clip-path="url(#aboveHorizon)"/>
+  <!-- Sun: wide shallow ellipse spanning most of the bottom edge, clipped by
+       the horizon so only the top arc shows -->
+  <ellipse cx="512" cy="1015" rx="450" ry="270" fill="url(#sun)"
+           clip-path="url(#aboveHorizon)"/>
 
   <!-- Ground below the horizon -->
   <rect x="0" y="880" width="1024" height="144" fill="url(#ground)"/>
 
   <!-- Faint reflection of the sun on the water -->
-  <ellipse cx="512" cy="906" rx="150" ry="11" fill="#ff9e64" opacity="0.35"/>
-  <ellipse cx="512" cy="942" rx="85"  ry="7"  fill="#ff9e64" opacity="0.2"/>
-  <ellipse cx="512" cy="976" rx="46"  ry="5"  fill="#ff9e64" opacity="0.12"/>
+  <ellipse cx="512" cy="906" rx="230" ry="13" fill="#ff9e64" opacity="0.35"/>
+  <ellipse cx="512" cy="948" rx="130" ry="9"  fill="#ff9e64" opacity="0.2"/>
+  <ellipse cx="512" cy="988" rx="70"  ry="6"  fill="#ff9e64" opacity="0.12"/>
 
   <!-- Horizon line -->
   <rect x="0" y="878" width="1024" height="3" fill="#ffc98a" opacity="0.8"/>
