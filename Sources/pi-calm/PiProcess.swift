@@ -26,14 +26,28 @@ final class PiProcess {
             .appendingPathComponent(".pi/agent/models.json")
     }
 
-    // Pretty-printed contents for the in-app editor; nil when unreadable.
-    func modelsFileText() -> String? {
+    // Pretty-printed contents for the in-app editor; "{}" when unreadable.
+    func modelsFileText() -> String {
         guard let data = try? Data(contentsOf: modelsFileURL),
               let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let raw = try? JSONSerialization.data(withJSONObject: obj,
                                                     options: [.prettyPrinted, .sortedKeys])
-        else { return nil }
-        return String(data: raw, encoding: .utf8)
+        else { return "{}" }
+        return String(data: raw, encoding: .utf8) ?? "{}"
+    }
+
+    // Self-check: the editor payload must survive a round trip through JS.
+    // Pretty-printed JSON has newlines inside string values, so it can only be
+    // sent as a string literal, never as a bare expression.
+    func selfCheckModelsFileText() {
+        let text = modelsFileText()
+        let escaped = jsString(text)
+        guard let data = escaped.data(using: .utf8),
+              let unescaped = (try? JSONSerialization.jsonObject(with: data)) as? String,
+              unescaped == text else {
+            NSLog("pi-calm: models file JS round trip failed")
+            return
+        }
     }
 
     // Validate + write the editor contents. Returns an error message or nil.
@@ -60,6 +74,8 @@ final class PiProcess {
         }
         let backup = modelsFileURL.appendingPathExtension("bak")
         try? FileManager.default.removeItem(at: backup)
+        // .copyItem fails when the destination exists; plain copy lets the
+        // previous backup be replaced instead.
         try? FileManager.default.copyItem(at: modelsFileURL, to: backup)
         do { try text.write(to: modelsFileURL, atomically: true, encoding: .utf8) }
         catch { return "Could not write: \(error.localizedDescription)" }

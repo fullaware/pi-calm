@@ -36,8 +36,9 @@ window.picalm = {
   models(json) {
     fillModelSelect(JSON.parse(json));
   },
-  models_file(json) {
-    $("models-json").value = json;
+  models_file(obj) {
+    // Swift sends a JSON object; stringify it for the textarea.
+    $("models-json").value = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
   },
   models_msg(text) {
     $("model-note").textContent = text;
@@ -400,7 +401,7 @@ function prevProviderOf(id) {
   return m ? (m.provider || m.id) : null;
 }
 
-$("model-select").addEventListener("change", async () => {
+$( "model-select").addEventListener("change", async () => {
   const m = allModels.find((x) => x.id === $("model-select").value);
   if (!m) return;
   const rec = await send({ type: "set_model", provider: m.provider, modelId: m.id });

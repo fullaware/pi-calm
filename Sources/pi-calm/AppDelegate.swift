@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.postToWeb("pi", line) }
         }
         pi.start()
+        pi.selfCheckModelsFileText()
 
         applyTheme()
         window.makeFirstResponder(webView)
@@ -119,6 +120,8 @@ func jsString(_ s: String) -> String {
         case "\"": out.append("\\\"")
         case "\\": out.append("\\\\")
         case "\n": out.append("\\n")
+        case "\r": out.append("\\r")
+        case "\t": out.append("\\t")
         default: out.append(c)
         }
     }
@@ -174,11 +177,17 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 delegate?.postToWeb("models", delegate?.pi.modelsJSON ?? "[]")
                 return
             case "read_models_file":
+                // Passed as a JSON string literal: the pretty-printed file has
+                // newlines inside string values, which break a bare expression.
                 delegate?.postToWeb("models_file",
-                                    delegate?.pi.modelsFileText() ?? "{}")
+                                    jsString(delegate?.pi.modelsFileText() ?? "{}"))
                 return
             case "write_models_file":
-                delegate?.writeModelsFile(body["text"] as? String)
+                guard let text = body["text"] as? String else {
+                    delegate?.postToWeb("models_msg", "\"Nothing to save.\"")
+                    return
+                }
+                delegate?.writeModelsFile(text)
                 return
             default: break
             }
