@@ -1,5 +1,19 @@
 import Foundation
 
+// PICALM_DEBUG=1 appends RPC traffic to /tmp/picalm-debug.log.
+func debugLog(_ s: String) {
+    let url = URL(fileURLWithPath: "/tmp/picalm-debug.log")
+    guard let fh = try? FileHandle(forWritingTo: url) else {
+        try? "".write(to: url, atomically: true, encoding: .utf8)
+        guard let fh2 = try? FileHandle(forWritingTo: url) else { return }
+        fh2.write((s + "\n").data(using: .utf8)!)
+        return
+    }
+    defer { try? fh.close() }
+    fh.seekToEndOfFile()
+    fh.write((s + "\n").data(using: .utf8)!)
+}
+
 // Spawns `pi --mode rpc` and pipes JSONL both ways.
 // stdout is split on LF only (U+2028/2029 are valid inside JSON strings).
 // Also watches for get_available_models responses to cache the model list
@@ -39,11 +53,13 @@ public final class PiProcess {
         p.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("projects")   // new assets live here
 
-        let out = Pipe(), err = Pipe()
-        p.standardInput = Pipe()
+        let out = Pipe(), err = Pipe(), inPipe = Pipe()
+        p.standardInput = inPipe
         p.standardOutput = out
         p.standardError = err
-        stdin = p.standardInput as? FileHandle
+        // The Pipe's write end — NOT p.standardInput as? FileHandle, which
+        // comes back nil and silently swallowed every command.
+        stdin = inPipe.fileHandleForWriting
 
         out.fileHandleForReading.readabilityHandler = { [weak self] fh in
             guard let self else { return }
@@ -68,6 +84,9 @@ public final class PiProcess {
 
     public func send(_ line: String) {
         guard let data = line.data(using: .utf8) else { return }
+        if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
+            debugLog("⇒ " + line)
+        }
         stdin?.write(data)
     }
 
@@ -78,6 +97,9 @@ public final class PiProcess {
         for lineData in lines {
             guard let line = String(data: lineData, encoding: .utf8)?
                 .trimmingCharacters(in: .whitespaces), !line.isEmpty else { continue }
+            if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
+                debugLog("⇐ " + line)
+            }
             inspect(line)
             onLine?(line)
         }
