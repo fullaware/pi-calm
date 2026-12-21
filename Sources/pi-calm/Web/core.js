@@ -130,16 +130,34 @@ function activeModelLine(model) {
 
 // ---------------------------------------------------------------- sessions
 
-// First user message of a session file labels the chat; fall back to the
-// date in the filename. Pure: takes the grep output and the file path.
-function sessionLabelText(grepOutput, path) {
-  const m = grepOutput.match(/"role":"user","content":"((?:[^"\\]|\\.)*)"/);
-  let text = m ? m[1].replace(/\\n/g, " ").slice(0, 70) : "";
-  if (!text) {
-    const base = path.split("/").pop();
-    text = base.replace(/\.jsonl$/, "").slice(0, 19).replace("T", " ");
-  }
-  return text || "(chat)";
+// Parse one TSV line from SESSION_SCAN:
+// path, cwd, title, message count, mtime epoch, model.
+function parseSessionLine(line) {
+  const p = line.split("\t");
+  if (p.length < 5 || !p[0]) return null;
+  return { path: p[0], cwd: p[1] || "", title: p[2] || "(chat)",
+    count: parseInt(p[3], 10) || 0, mtime: parseInt(p[4], 10) || 0,
+    model: p[5] || "" };
+}
+
+// Human folder for a chat: ~/projects/… for anything under the default
+// working dir, otherwise the last path component.
+function sessionFolder(cwd) {
+  if (!cwd) return "";
+  const parts = cwd.split("/").filter(Boolean);
+  const i = parts.lastIndexOf("projects");
+  if (i >= 0) return "~/" + parts.slice(i).join("/");
+  return parts[parts.length - 1] || "";
+}
+
+// Relative time from an epoch-seconds mtime.
+function sessionAgo(epochSec, nowSec) {
+  const s = Math.max(1, (nowSec || Math.floor(Date.now() / 1000)) - epochSec);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  if (s < 604800) return Math.floor(s / 86400) + "d ago";
+  return new Date(epochSec * 1000).toISOString().slice(0, 10);
 }
 
 // ---------------------------------------------------------------- node export
@@ -148,6 +166,6 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     esc, inline, markdown, textOf, collectText, summarizeToolArgs,
     groupModelsByProvider, byModelName, modelOptionLabel, modelNote,
-    activeModelLine, sessionLabelText,
+    activeModelLine, parseSessionLine, sessionFolder, sessionAgo,
   };
 }

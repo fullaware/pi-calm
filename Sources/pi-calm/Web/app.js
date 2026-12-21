@@ -376,39 +376,71 @@ async function installExtension(ext, btn) {
 // Recent chats, read from pi's own session directory (~/.pi/agent/sessions).
 // Each entry is a .jsonl file; the first user message is the label.
 
+// ---------------------------------------------------------------- sessions
+
+// One python3 scan (a single RPC bash call) over the whole session store.
+// Emits TSV: path, cwd, title (first user message), message count,
+// mtime epoch, last model. No backticks or ${} inside — it lives in a JS
+// template literal and a quoted heredoc.
+const SESSION_SCAN = `python3 - <<'PYEOF'
+import json, os, glob
+files = sorted(glob.glob(os.path.expanduser("~/.pi/agent/sessions/**/*.jsonl"),
+                         recursive=True), key=os.path.getmtime, reverse=True)[:20]
+for f in files:
+    cwd, first, n, model = "", "", 0, ""
+    try:
+        with open(f) as fh:
+            for line in fh:
+                try: e = json.loads(line)
+                except Exception: continue
+                if e.get("type") == "session": cwd = e.get("cwd", "")
+                if e.get("type") == "model_change": model = e.get("modelId", "")
+                m = e.get("message") or {}
+                r = m.get("role")
+                if r in ("user", "assistant"):
+                    n += 1
+                    if r == "user" and not first:
+                        c = m.get("content")
+                        if isinstance(c, str): first = c
+                        elif isinstance(c, list):
+                            first = " ".join(b.get("text", "") for b in c
+                                             if b.get("type") == "text")
+    except Exception: pass
+    title = (first or "(chat)").replace("\n", " ").strip()[:70]
+    print("\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model]))
+PYEOF`;
+
 async function openSessions() {
   $("sessions").classList.remove("hidden");
   const box = $("session-list");
   box.innerHTML = '<p class="hint">Loading…</p>';
-  const rec = await send({ type: "bash", command:
-    "find \"$HOME/.pi/agent/sessions\" -name '*.jsonl' -print0 2>/dev/null"
-    + " | xargs -0 stat -f '%m %N' | sort -rn | head -20 | cut -d' ' -f2-",
+  const rec = await send({ type: "bash", command: SESSION_SCAN,
     excludeFromContext: true });
-  const files = (rec && rec.data && rec.data.output ? rec.data.output : "")
-    .split("\n").map((s) => s.trim()).filter(Boolean);
+  const out = (rec && rec.data && rec.data.output) || "";
+  const items = out.split("\n").map((l) => l.trim()).filter(Boolean)
+    .map(parseSessionLine).filter(Boolean);
   box.innerHTML = "";
-  if (!files.length) {
+  if (!items.length) {
     box.innerHTML = '<p class="hint">No past chats yet.</p>';
     return;
   }
-  for (const f of files) {
-    const label = await sessionLabel(f);
+  for (const it of items) {
     const div = document.createElement("div");
     div.className = "session-item";
-    div.textContent = label;
-    div.title = f;
-    div.addEventListener("click", () => switchTo(f));
+    const t = document.createElement("div");
+    t.className = "session-title";
+    t.textContent = it.title;
+    const meta = document.createElement("div");
+    meta.className = "session-meta";
+    meta.textContent = [sessionFolder(it.cwd),
+      it.count + (it.count === 1 ? " message" : " messages"),
+      sessionAgo(it.mtime), it.model].filter(Boolean).join("  ·  ");
+    div.appendChild(t);
+    div.appendChild(meta);
+    div.title = it.cwd || it.path;
+    div.addEventListener("click", () => switchTo(it.path));
     box.appendChild(div);
   }
-}
-
-// First user message of a session file = its label; fall back to the date.
-async function sessionLabel(path) {
-  const rec = await send({ type: "bash", command:
-    "grep -m1 '\"role\":\"user\"' " + JSON.stringify(path) + " | head -c 400",
-    excludeFromContext: true });
-  const line = (rec && rec.data && rec.data.output) || "";
-  return sessionLabelText(line, path);
 }
 
 async function switchTo(path) {

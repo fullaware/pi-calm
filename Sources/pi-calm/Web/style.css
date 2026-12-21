@@ -203,6 +203,12 @@ body { display: flex; flex-direction: column; }
 .session-item {
   background: var(--panel); border-radius: 10px; padding: 10px 14px;
   margin: 6px 0; cursor: pointer; color: var(--text);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .session-item:hover { outline: 1px solid var(--accent); }
+.session-title {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.session-meta {
+  color: var(--text-dim); font-size: 12px; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

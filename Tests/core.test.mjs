@@ -104,23 +104,34 @@ test("activeModelLine formats name, provider, context", () => {
 
 // ---------------------------------------------------------------- sessions
 
-test("sessionLabelText: first user message, escapes resolved", () => {
-  const line = '{"role":"user","content":"hello\\nworld"}';
-  assert.equal(core.sessionLabelText(line, "/x/2026-01-01T10_00.jsonl"),
-    "hello world");
+test("parseSessionLine: full TSV row", () => {
+  const it = core.parseSessionLine(
+    "/s/--p--/2026-01-01T10_00.jsonl\t/Users/fullaware/projects\thello world\t42\t1767225600\tpensive");
+  assert.equal(it.path, "/s/--p--/2026-01-01T10_00.jsonl");
+  assert.equal(it.title, "hello world");
+  assert.equal(it.count, 42);
+  assert.equal(it.mtime, 1767225600);
+  assert.equal(it.model, "pensive");
 });
 
-test("sessionLabelText: long message truncated to 70", () => {
-  const long = "x".repeat(100);
-  const out = core.sessionLabelText(`"role":"user","content":"${long}"`, "/p/f.jsonl");
-  assert.equal(out.length, 70);
+test("parseSessionLine: short/garbage rows are dropped", () => {
+  assert.equal(core.parseSessionLine(""), null);
+  assert.equal(core.parseSessionLine("only\tone"), null);
 });
 
-test("sessionLabelText: falls back to the filename date", () => {
-  const out = core.sessionLabelText("", "/s/--Users--/2026-12-20T09-15-30_abc.jsonl");
-  assert.equal(out, "2026-12-20 09-15-30");
+test("sessionFolder: projects paths shorten, others use last component", () => {
+  assert.equal(core.sessionFolder("/Users/fullaware/projects"), "~/projects");
+  assert.equal(core.sessionFolder("/Users/fullaware/projects/pi-calm"), "~/projects/pi-calm");
+  assert.equal(core.sessionFolder("/tmp/scratch"), "scratch");
+  assert.equal(core.sessionFolder(""), "");
 });
 
-test("sessionLabelText: never empty", () => {
-  assert.equal(core.sessionLabelText("", ""), "(chat)");
+test("sessionAgo: relative time buckets", () => {
+  const now = 1767225600;
+  assert.equal(core.sessionAgo(now - 30, now), "just now");
+  assert.equal(core.sessionAgo(now - 120, now), "2m ago");
+  assert.equal(core.sessionAgo(now - 7200, now), "2h ago");
+  assert.equal(core.sessionAgo(now - 172800, now), "2d ago");
+  assert.equal(core.sessionAgo(now - 30 * 86400, now),
+    new Date((now - 30 * 86400) * 1000).toISOString().slice(0, 10));
 });
