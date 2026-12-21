@@ -57,6 +57,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyTheme()
         window.makeFirstResponder(webView)
 
+        // Autotest hook (see README): PICALM_AUTORUN submits a query once the
+        // page is up; PICALM_SHOT writes a webview PNG after it settles.
+        // Screenshots go outside the repo (e.g. /tmp/picalm-shots).
+        if let autorun = ProcessInfo.processInfo.environment["PICALM_AUTORUN"] {
+            let shot = ProcessInfo.processInfo.environment["PICALM_SHOT"]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                self?.autorunAndShoot(autorun, shot)
+            }
+        }
+
         if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
                 let js = "JSON.stringify({"
@@ -96,6 +106,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+
+    // Submit a query, wait for the agent to settle, then snapshot the webview.
+    private func autorunAndShoot(_ query: String, _ shotPath: String?) {
+        guard let webView else { return }
+        webView.evaluateJavaScript("input.value = \(jsString(query)); submit();") { _, _ in
+            let deadline = Date().addingTimeInterval(90)
+            func check() {
+                webView.evaluateJavaScript("String(busy)") { result, _ in
+                    let settled = (result as? String) == "false"
+                    if settled || Date() > deadline {
+                        guard let shotPath else { return }
+                        webView.takeSnapshot(with: nil) { image, error in
+                            guard let image,
+                                  let tiff = image.tiffRepresentation,
+                                  let rep = NSBitmapImageRep(data: tiff),
+                                  let png = rep.representation(using: .png,
+                                                               properties: [:])
+                            else {
+                                debugLog("shot failed: \(error?.localizedDescription ?? "no image")")
+                                return
+                            }
+                            let url = URL(fileURLWithPath: shotPath)
+                            try? png.write(to: url)
+                            debugLog("shot: \(shotPath) (\(png.count) bytes)")
+                        }
+                    } else {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { check() }
+                    }
+                }
+            }
+            check()
+        }
+    }
 
     func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
         postToWeb("theme", theme.json)

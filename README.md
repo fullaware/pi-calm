@@ -107,6 +107,17 @@ The executable is thin glue; everything testable lives in `PicalmCore`
 (Swift) and `Web/core.js` (JS) — JSONL framing, model grouping, the markdown
 renderer, theme slots, session labelling.
 
+UI changes get an end-to-end check too — the app can drive itself:
+
+```sh
+PICALM_AUTORUN="TEST good morning" PICALM_SHOT=/tmp/picalm-shots/run.png \
+  dist/PiCalm.app/Contents/MacOS/pi-calm
+```
+
+It submits the query, waits for the agent to settle, and snapshots the
+webview to `PICALM_SHOT` (a path outside the repo). Test prompts start with
+`TEST` so memory curation can drop them later.
+
 Requires `pi` (the pi.dev coding agent) installed — the app shells out to it
 through a login shell, so the user's normal PATH applies.
 
