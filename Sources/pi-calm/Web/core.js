@@ -89,6 +89,19 @@ function summarizeToolArgs(name, args) {
   return "";
 }
 
+// ---------------------------------------------------------------- streaming
+
+// Strip ANSI color codes (extensions emit them in status text).
+function stripAnsi(s) {
+  return String(s).replace(/\u001b\[[0-9;]*m/g, "");
+}
+
+// 1234 → "1.2k", 999 → "999".
+function fmtTokens(n) {
+  n = n || 0;
+  return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+}
+
 // ---------------------------------------------------------------- models
 
 // Model ids contain "/" (e.g. accounts/fireworks/models/…), so the provider
@@ -167,5 +180,6 @@ if (typeof module !== "undefined" && module.exports) {
     esc, inline, markdown, textOf, collectText, summarizeToolArgs,
     groupModelsByProvider, byModelName, modelOptionLabel, modelNote,
     activeModelLine, parseSessionLine, sessionFolder, sessionAgo,
+    stripAnsi, fmtTokens,
   };
 }

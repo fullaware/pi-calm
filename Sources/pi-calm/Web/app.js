@@ -7,8 +7,9 @@ const messagesEl = $("messages");
 
 let reqSeq = 0;
 const pending = new Map();          // id -> {resolve}
-let currentAssistant = null;        // {el, text, toolEls}
+let currentAssistant = null;        // {el, text, thinking}
 let busy = false;
+let promptStart = 0;                // for tok/s on the reply meta line
 
 // ---------------------------------------------------------------- transport
 
@@ -56,7 +57,11 @@ function handle(rec) {
       if (e.type === "text_delta") {
         ensureAssistant();
         currentAssistant.text += e.delta;
-        renderAssistant();
+        queueRender();          // coalesce to one render per frame
+      } else if (e.type === "thinking_delta") {
+        ensureAssistant();
+        currentAssistant.thinking = (currentAssistant.thinking || "") + e.delta;
+        queueRender();
       }
       break;
     }
@@ -65,12 +70,23 @@ function handle(rec) {
       if (m.role === "assistant") {
         ensureAssistant();
         currentAssistant.text = collectText(m.content);
+        currentAssistant.thinking = (m.content || [])
+          .filter((b) => b.type === "thinking").map((b) => b.thinking).join("\n");
         renderAssistant();
+        if (m.usage) addReplyMeta(m.usage);
         if (m.stopReason === "error" && m.errorMessage) {
           statusLine("Error: " + m.errorMessage);
         }
-      } else if (m.role === "user") {
-        addUserMessage(textOf(m.content));
+      }
+      // User messages are rendered by submit(); pi echoes them back here —
+      // rendering that echo too produced duplicate bubbles.
+      break;
+    }
+    case "extension_ui_request": {
+      // The token-speed extension pushes a live TPS readout here.
+      if (rec.method === "setStatus" && rec.statusKey === "tokenSpeed") {
+        const txt = stripAnsi(rec.statusText || "").trim();
+        if (txt && busy) setStatus(txt);
       }
       break;
     }
@@ -113,7 +129,7 @@ function ensureAssistant() {
   const div = document.createElement("div");
   div.className = "msg assistant";
   messagesEl.appendChild(div);
-  currentAssistant = { el: div, text: "" };
+  currentAssistant = { el: div, text: "", thinking: "" };
 }
 
 function renderAssistant() {
@@ -125,10 +141,34 @@ function renderAssistant() {
     a.el.innerHTML = '<div class="html-doc"><iframe sandbox="allow-scripts"></iframe></div>';
     a.el.querySelector("iframe").srcdoc = src;
     fitIframe(a.el.querySelector("iframe"));
-  } else {
-    a.el.innerHTML = markdown(src);
+    return;
   }
+  const think = a.thinking
+    ? '<div class="reasoning">' + markdown(a.thinking) + '</div>' : "";
+  a.el.innerHTML = think + markdown(src);
   scrollDown();
+}
+
+// Token usage + speed under a finished reply, so the user sees what it cost.
+function addReplyMeta(usage) {
+  const secs = Math.max(0.1, (Date.now() - promptStart) / 1000);
+  const out = usage.output || 0;
+  const tps = Math.round(out / secs);
+  const div = document.createElement("div");
+  div.className = "msg-meta";
+  div.textContent = fmtTokens(usage.totalTokens || out) + " tokens · "
+    + tps + " tok/s" + (usage.reasoning ? " · incl. reasoning" : "");
+  if (currentAssistant) currentAssistant.el.appendChild(div);
+}
+
+// Streaming fires hundreds of deltas a second; re-rendering the whole
+// assistant block per delta saturated the main thread ("Not responding").
+// One render per animation frame is plenty.
+let renderQueued = false;
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; renderAssistant(); });
 }
 
 function fitIframe(frame) {
@@ -188,6 +228,7 @@ async function submit() {
   addUserMessage(text);
   currentAssistant = null;
   busy = true;
+  promptStart = Date.now();
   setComposer();
   setStatus("Pi is thinking…");
   const rec = await send({ type: "prompt", message: text, streamingBehavior: "followUp" });

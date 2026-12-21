@@ -102,6 +102,21 @@ test("activeModelLine formats name, provider, context", () => {
   assert.equal(core.activeModelLine(null), "");
 });
 
+// ---------------------------------------------------------------- streaming
+
+test("stripAnsi removes color codes", () => {
+  assert.equal(core.stripAnsi("\u001b[38;2;126;136;142m⚡ TPS:\u001b[39m 42"), "⚡ TPS: 42");
+  assert.equal(core.stripAnsi("plain"), "plain");
+});
+
+test("fmtTokens", () => {
+  assert.equal(core.fmtTokens(0), "0");
+  assert.equal(core.fmtTokens(999), "999");
+  assert.equal(core.fmtTokens(1234), "1.2k");
+  assert.equal(core.fmtTokens(2000), "2k");
+  assert.equal(core.fmtTokens(null), "0");
+});
+
 // ---------------------------------------------------------------- sessions
 
 test("parseSessionLine: full TSV row", () => {
