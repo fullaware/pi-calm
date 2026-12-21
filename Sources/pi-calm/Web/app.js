@@ -73,7 +73,7 @@ function handle(rec) {
         currentAssistant.thinking = (m.content || [])
           .filter((b) => b.type === "thinking").map((b) => b.thinking).join("\n");
         renderAssistant();
-        if (m.usage) addReplyMeta(m.usage);
+        if (m.usage) addReplyMeta(m);
         if (m.stopReason === "error" && m.errorMessage) {
           statusLine("Error: " + m.errorMessage);
         }
@@ -129,7 +129,7 @@ function ensureAssistant() {
   const div = document.createElement("div");
   div.className = "msg assistant";
   messagesEl.appendChild(div);
-  currentAssistant = { el: div, text: "", thinking: "" };
+  currentAssistant = { el: div, text: "", thinking: "", meta: "" };
 }
 
 function renderAssistant() {
@@ -145,20 +145,23 @@ function renderAssistant() {
   }
   const think = a.thinking
     ? '<div class="reasoning">' + markdown(a.thinking) + '</div>' : "";
-  a.el.innerHTML = think + markdown(src);
+  // Meta is rendered, not appended: a queued rAF render after message_end
+  // would otherwise wipe an appended node.
+  const meta = a.meta ? '<div class="msg-meta">' + esc(a.meta) + '</div>' : "";
+  a.el.innerHTML = think + markdown(src) + meta;
   scrollDown();
 }
 
 // Token usage + speed under a finished reply, so the user sees what it cost.
-function addReplyMeta(usage) {
-  const secs = Math.max(0.1, (Date.now() - promptStart) / 1000);
+function addReplyMeta(msg) {
+  const usage = (msg && msg.usage) || null;
+  if (!usage) return;
+  const secs = Math.max(0.1, ((msg.durationMs || 0) || (Date.now() - promptStart)) / 1000);
   const out = usage.output || 0;
   const tps = Math.round(out / secs);
-  const div = document.createElement("div");
-  div.className = "msg-meta";
-  div.textContent = fmtTokens(usage.totalTokens || out) + " tokens · "
-    + tps + " tok/s" + (usage.reasoning ? " · incl. reasoning" : "");
-  if (currentAssistant) currentAssistant.el.appendChild(div);
+  const parts = [fmtTokens(usage.totalTokens || out) + " tokens", tps + " tok/s"];
+  if (usage.reasoning) parts.push("incl. reasoning");
+  if (currentAssistant) { currentAssistant.meta = parts.join(" · "); renderAssistant(); }
 }
 
 // Streaming fires hundreds of deltas a second; re-rendering the whole
