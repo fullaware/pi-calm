@@ -406,8 +406,8 @@ for f in files:
                             first = " ".join(b.get("text", "") for b in c
                                              if b.get("type") == "text")
     except Exception: pass
-    title = (first or "(chat)").replace("\n", " ").strip()[:70]
-    print("\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model]))
+    title = (first or "(chat)").replace("\\n", " ").strip()[:70]
+    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model]))
 PYEOF`;
 
 async function openSessions() {

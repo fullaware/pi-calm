@@ -75,6 +75,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         "window.picalmSend({type:'dbg2', msg:'from eval'})") { _, e2 in
                         debugLog("dbg2 eval err: \(e2?.localizedDescription ?? "none")")
                     }
+                    // Probe: open the chats panel and report what rendered.
+                    self.webView.evaluateJavaScript(
+                        "openSessions(); 'opened'") { _, e3 in
+                        debugLog("openSessions err: \(e3?.localizedDescription ?? "none")")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                            self.webView.evaluateJavaScript(
+                                "var b = document.getElementById('session-list');"
+                                + " JSON.stringify({children: b.children.length,"
+                                + " html: b.innerHTML.slice(0, 120)})"
+                            ) { r4, e4 in
+                                debugLog("sessions: \(r4.map { String(describing: $0) } ?? "nil")"
+                                    + " err: \(e4?.localizedDescription ?? "none")")
+                            }
+                        }
+                    }
                 }
             }
         }
