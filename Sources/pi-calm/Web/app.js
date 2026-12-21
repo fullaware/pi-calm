@@ -10,6 +10,7 @@ const pending = new Map();          // id -> {resolve}
 let currentAssistant = null;        // {el, text, thinking}
 let busy = false;
 let promptStart = 0;                // for tok/s on the reply meta line
+let turnStats = null;               // {output, total, reasoning, ms} for the turn
 
 // ---------------------------------------------------------------- transport
 
@@ -73,7 +74,7 @@ function handle(rec) {
         currentAssistant.thinking = (m.content || [])
           .filter((b) => b.type === "thinking").map((b) => b.thinking).join("\n");
         renderAssistant();
-        if (m.usage) addReplyMeta(m);
+        if (m.usage) accumulateTurnStats(m);
         if (m.stopReason === "error" && m.errorMessage) {
           statusLine("Error: " + m.errorMessage);
         }
@@ -101,6 +102,7 @@ function handle(rec) {
       busy = false;
       setStatus("");
       setComposer();
+      finishTurnMeta();
       break;
     case "pi_exit":
       statusLine("Pi exited. Restart the app to reconnect.");
@@ -152,16 +154,28 @@ function renderAssistant() {
   scrollDown();
 }
 
-// Token usage + speed under a finished reply, so the user sees what it cost.
-function addReplyMeta(msg) {
-  const usage = (msg && msg.usage) || null;
-  if (!usage) return;
-  const secs = Math.max(0.1, ((msg.durationMs || 0) || (Date.now() - promptStart)) / 1000);
-  const out = usage.output || 0;
-  const tps = Math.round(out / secs);
-  const parts = [fmtTokens(usage.totalTokens || out) + " tokens", tps + " tok/s"];
-  if (usage.reasoning) parts.push("incl. reasoning");
-  if (currentAssistant) { currentAssistant.meta = parts.join(" · "); renderAssistant(); }
+// Turn-level token stats: a turn can span several model calls (tool calls +
+// the final answer). One meta line per turn, attached when it settles.
+function accumulateTurnStats(msg) {
+  if (!turnStats) turnStats = { output: 0, total: 0, reasoning: 0, ms: 0 };
+  const u = msg.usage || {};
+  turnStats.output += u.output || 0;
+  turnStats.total += u.totalTokens || u.output || 0;
+  turnStats.reasoning += u.reasoning || 0;
+  turnStats.ms += msg.durationMs || 0;
+}
+
+function finishTurnMeta() {
+  const s = turnStats;
+  turnStats = null;
+  if (!s || !currentAssistant || s.output <= 0) return;
+  // Generation time only (summed durationMs); wall time would include tool runs.
+  const secs = Math.max(0.1, (s.ms || (Date.now() - promptStart)) / 1000);
+  const tps = Math.round(s.output / secs);
+  const parts = [fmtTokens(s.total) + " tokens", tps + " tok/s"];
+  if (s.reasoning) parts.push("incl. reasoning");
+  currentAssistant.meta = parts.join(" · ");
+  renderAssistant();
 }
 
 // Streaming fires hundreds of deltas a second; re-rendering the whole
@@ -232,6 +246,7 @@ async function submit() {
   currentAssistant = null;
   busy = true;
   promptStart = Date.now();
+  turnStats = null;
   setComposer();
   setStatus("Pi is thinking…");
   const rec = await send({ type: "prompt", message: text, streamingBehavior: "followUp" });
