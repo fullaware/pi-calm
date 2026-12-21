@@ -11,6 +11,8 @@ let currentAssistant = null;        // {el, text, thinking}
 let busy = false;
 let promptStart = 0;                // for tok/s on the reply meta line
 let turnStats = null;               // {output, total, reasoning, ms} for the turn
+let msgDeltaStart = 0, msgDeltaEnd = 0;   // first/last delta of the current message
+let lastTps = 0;                 // token-speed extension's latest readout
 
 // ---------------------------------------------------------------- transport
 
@@ -58,10 +60,12 @@ function handle(rec) {
       if (e.type === "text_delta") {
         ensureAssistant();
         currentAssistant.text += e.delta;
+        touchDelta();
         queueRender();          // coalesce to one render per frame
       } else if (e.type === "thinking_delta") {
         ensureAssistant();
         currentAssistant.thinking = (currentAssistant.thinking || "") + e.delta;
+        touchDelta();
         queueRender();
       }
       break;
@@ -75,8 +79,7 @@ function handle(rec) {
           .filter((b) => b.type === "thinking").map((b) => b.thinking).join("\n");
         renderAssistant();
         if (m.usage) accumulateTurnStats(m);
-        if (m.stopReason === "error" && m.errorMessage) {
-          statusLine("Error: " + m.errorMessage);
+        if (m.stopReason === "error" && m.errorMessage) {          statusLine("Error: " + m.errorMessage);
         }
       }
       // User messages are rendered by submit(); pi echoes them back here —
@@ -84,9 +87,15 @@ function handle(rec) {
       break;
     }
     case "extension_ui_request": {
-      // The token-speed extension pushes a live TPS readout here.
+      // The token-speed extension pushes a live TPS readout here. Remember it:
+      // its 1s sliding window is the number the user sees in pi's own status
+      // bar, and the meta line quotes it so the two agree.
       if (rec.method === "setStatus" && rec.statusKey === "tokenSpeed") {
         const txt = stripAnsi(rec.statusText || "").trim();
+        const m = txt.match(/([\d.]+)\s*tok\/s/);
+        // The 1s window decays at the stream tail; keep the turn's peak so the
+        // meta line matches the live burst rate the user sees in pi.
+        if (m) lastTps = Math.max(lastTps, parseFloat(m[1]) || 0);
         if (txt && busy) setStatus(txt);
       }
       break;
@@ -154,24 +163,42 @@ function renderAssistant() {
   scrollDown();
 }
 
+function touchDelta() {
+  const now = Date.now();
+  if (!msgDeltaStart) msgDeltaStart = now;
+  msgDeltaEnd = now;
+}
+
 // Turn-level token stats: a turn can span several model calls (tool calls +
 // the final answer). One meta line per turn, attached when it settles.
+// tok/s uses the streaming window (first→last delta), not the whole request
+// duration — durationMs includes time-to-first-token and provider overhead,
+// which read far slower than the model actually generates.
 function accumulateTurnStats(msg) {
   if (!turnStats) turnStats = { output: 0, total: 0, reasoning: 0, ms: 0 };
   const u = msg.usage || {};
   turnStats.output += u.output || 0;
   turnStats.total += u.totalTokens || u.output || 0;
   turnStats.reasoning += u.reasoning || 0;
-  turnStats.ms += msg.durationMs || 0;
+  if (msgDeltaStart && msgDeltaEnd > msgDeltaStart) {
+    turnStats.ms += msgDeltaEnd - msgDeltaStart;
+  }
+  if (lastTps > 0) turnStats.peak = lastTps;
+  msgDeltaStart = 0;
+  msgDeltaEnd = 0;
 }
 
 function finishTurnMeta() {
   const s = turnStats;
   turnStats = null;
   if (!s || !currentAssistant || s.output <= 0) return;
-  // Generation time only (summed durationMs); wall time would include tool runs.
   const secs = Math.max(0.1, (s.ms || (Date.now() - promptStart)) / 1000);
-  const tps = Math.round(s.output / secs);
+  // Prefer the extension's sliding-window readout (what pi shows live);
+  // fall back to our own delta-window average when it isn't installed.
+  const tps = Math.round(s.peak || s.output / secs);
+  debugLog2("meta: output=" + s.output + " ms=" + s.ms
+    + " wall=" + (Date.now() - promptStart) + " secs=" + secs.toFixed(1)
+    + " tps=" + tps);
   const parts = [fmtTokens(s.total) + " tokens", tps + " tok/s"];
   if (s.reasoning) parts.push("incl. reasoning");
   currentAssistant.meta = parts.join(" · ");
@@ -247,6 +274,9 @@ async function submit() {
   busy = true;
   promptStart = Date.now();
   turnStats = null;
+  msgDeltaStart = 0;
+  msgDeltaEnd = 0;
+  lastTps = 0;
   setComposer();
   setStatus("Pi is thinking…");
   const rec = await send({ type: "prompt", message: text, streamingBehavior: "followUp" });
@@ -263,6 +293,11 @@ input.addEventListener("keydown", (e) => {
 input.addEventListener("input", autoGrow);
 
 // ---------------------------------------------------------------- markdown
+
+// PICALM_DEBUG telemetry from the page (see Swift side, case "dbg").
+function debugLog2(msg) {
+  if (window.picalmSend) window.picalmSend({ type: "dbg", msg: String(msg) });
+}
 // (esc/inline/markdown/textOf/collectText/summarizeToolArgs live in core.js,
 //  which index.html loads before this file and the tests require directly.)
 

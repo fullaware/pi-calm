@@ -253,6 +253,9 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "open_models_file":
                 delegate?.openModelsFile()
                 return
+            case "dbg":
+                debugLog(body["msg"] as? String ?? "")
+                return
             case "js_error":
                 debugLog("page-error: \(body["message"] ?? "?") @ \(body["source"] ?? "?"):\(body["line"] ?? "?")")
                 return
