@@ -132,12 +132,12 @@ body { display: flex; flex-direction: column; }
 #composer button:disabled { opacity: 0.4; cursor: default; }
 
 /* Settings panel */
-#settings {
+#settings, #sessions {
   position: fixed; inset: 0; z-index: 20;
   background: rgba(0,0,0,0.45);
   display: flex; align-items: center; justify-content: center;
 }
-#settings.hidden { display: none; }
+#settings.hidden, #sessions.hidden { display: none; }
 .settings-card {
   background: var(--bg); border: 1px solid var(--panel);
   border-radius: 16px; padding: 24px 28px; width: min(560px, 90vw);
