@@ -151,5 +151,5 @@ webview to `PICALM_SHOT` (a path outside the repo). Other hooks:
 `PICALM_DEBUG=1` (→ `/tmp/picalm-debug.log`). Test prompts start with `TEST`
 so memory curation can drop them later.
 
-Release: `./scripts/release.sh` zips `dist/pi-calm.app` and publishes it as a
-GitHub release tagged with the short SHA.
+Release: bump `VERSION`, run `./scripts/release.sh` — it zips
+`dist/pi-calm.app` and publishes it as a GitHub release tagged `v<VERSION>`.

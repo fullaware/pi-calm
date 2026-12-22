@@ -32,7 +32,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleExecutable</key>      <string>pi-calm</string>
     <key>CFBundleIconFile</key>        <string>PiCalm</string>
     <key>CFBundlePackageType</key>     <string>APPL</string>
-    <key>CFBundleShortVersionString</key> <string>0.1.0</string>
+    <key>CFBundleShortVersionString</key> <string>__VER__</string>
     <key>CFBundleVersion</key>         <string>__BUILD__</string>
     <key>LSMinimumSystemVersion</key>  <string>13.0</string>
     <key>NSHighResolutionCapable</key> <true/>
@@ -43,6 +43,9 @@ PLIST
 # Stamp the build number with the git short SHA so Help shows "0.1.0 (abc1234)".
 BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev)
 sed -i '' "s/__BUILD__/$BUILD/" "$APP/Contents/Info.plist"
+# Version comes from the repo's VERSION file (single source of truth).
+VER=$(cat VERSION 2>/dev/null | tr -d '[:space:]')
+sed -i '' "s/__VER__/$VER/" "$APP/Contents/Info.plist"
 
 codesign --force --sign - "$APP" 2>/dev/null || true
 echo "Built $APP"
