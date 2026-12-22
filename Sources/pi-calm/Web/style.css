@@ -385,8 +385,9 @@ button { font: inherit; }
 }
 #doc.hidden { display: none; }
 #doc-head {
+  /* below the fixed topbar (folder + model float over this corner) */
   display: flex; align-items: center; gap: 8px;
-  padding: 10px 12px; border-bottom: 1px solid var(--tool-line);
+  padding: 44px 12px 10px; border-bottom: 1px solid var(--tool-line);
 }
 #doc-name {
   flex: 1; min-width: 0; font-weight: 600; font-size: 13px;
