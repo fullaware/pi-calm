@@ -55,6 +55,14 @@ window.picalm = {
     }
   },
   version(v) { appVersion = v; },
+  gws(json) {
+    try {
+      gwsInfo = typeof json === "string" ? JSON.parse(json) : json;
+      renderGoogle();
+    } catch (e) {
+      window.picalmSend({ type: "js_error", message: "gws: " + (e.stack || e) });
+    }
+  },
   fontsize(pct) {
     const n = Math.max(80, Math.min(150, Number(pct) || 100));
     document.body.style.zoom = String(n / 100);
@@ -342,7 +350,36 @@ const EXTENSIONS = [
 function openSettings() {
   $("settings").classList.remove("hidden");
   renderColorGrid();
+  renderGoogle();
 }
+
+// Google section: sign-in state + the two gws flows, credentials snapshot
+// kept at ~/.pi/agent/gws.auth.json.
+let gwsInfo = { exists: false };
+
+function renderGoogle() {
+  const el = $("gws-status");
+  if (!el) return;
+  el.textContent = gwsInfo.exists
+    ? "Signed in — credentials at " + gwsInfo.authFile
+    : "Not signed in yet — run first-time setup, then sign in.";
+}
+
+async function gwsCommand(command, label) {
+  statusLine(label + "… (browser consent may open)");
+  const rec = await send({ type: "bash", command });
+  window.picalmSend({ type: "request_gws" });
+  statusLine(rec && rec.success !== false
+    ? label + " done."
+    : label + " failed: " + ((rec && rec.error) || "unknown error"));
+}
+
+$("gws-setup").addEventListener("click", () =>
+  gwsCommand("gws auth setup --login", "Google setup"));
+$("gws-login").addEventListener("click", () =>
+  gwsCommand("gws auth login -s gmail,calendar,drive,docs,sheets"
+    + " && gws auth export --unmasked > \"$HOME/.pi/agent/gws.auth.json\"",
+  "Google sign-in"));
 function closeSettings() { $("settings").classList.add("hidden"); }
 
 // Help: starter questions (click to ask Pi) + a small FAQ + version.

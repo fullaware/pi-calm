@@ -218,6 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Push the model list whenever it arrives (pi may answer after load).
         postToWeb("models", pi.modelsJSON)
         postToWeb("extensions", pi.extensionsInfoJSON())
+        postToWeb("gws", pi.gwsInfoJSON())
         // Version stamp for the Help modal.
         var ver = Bundle.main.object(
           forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -360,6 +361,10 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "request_extensions":
                 delegate?.postToWeb("extensions",
                                     delegate?.pi.extensionsInfoJSON() ?? "{}")
+                return
+            case "request_gws":
+                delegate?.postToWeb("gws",
+                                    delegate?.pi.gwsInfoJSON() ?? "{}")
                 return
             case "open_models_file":
                 delegate?.openModelsFile()
