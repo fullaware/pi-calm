@@ -178,7 +178,7 @@ body {
   transition: width 0.15s ease;
   overflow: hidden;
 }
-#sidebar.expanded { width: 300px; }
+#sidebar.expanded { width: 340px; }
 #sidebar .side-top, #sidebar .side-bottom {
   display: flex; flex-direction: column; gap: 6px; align-items: center;
 }
@@ -205,9 +205,11 @@ body {
 #sidebar.expanded[data-mode="sessions"] #session-detail:not(.hidden) { display: block; }
 #sidebar.expanded[data-mode="sessions"] #session-list {
   display: block; flex: 1; overflow-y: auto; min-height: 0;
+  padding-right: 14px;   /* scrollbar gutter: never covers the row edges */
 }
 #sidebar.expanded[data-mode="ext"] #ext-list {
   display: block; flex: 1; overflow-y: auto; min-height: 0;
+  padding-right: 14px;
 }
 #pick-folder-row button {
   width: 100%; background: var(--panel); color: var(--text);
