@@ -785,14 +785,16 @@ import json, os, glob
 files = sorted(glob.glob(os.path.expanduser("~/.pi/agent/sessions/**/*.jsonl"),
                          recursive=True), key=os.path.getmtime, reverse=True)[:20]
 for f in files:
-    cwd, first, n, model = "", "", 0, ""
+    cwd, first, n, model = "", "", 0, "", prov = ""
     try:
         with open(f) as fh:
             for line in fh:
                 try: e = json.loads(line)
                 except Exception: continue
                 if e.get("type") == "session": cwd = e.get("cwd", "")
-                if e.get("type") == "model_change": model = e.get("modelId", "")
+                if e.get("type") == "model_change":
+                    model = e.get("modelId", "")
+                    prov = e.get("provider", "")
                 m = e.get("message") or {}
                 r = m.get("role")
                 if r in ("user", "assistant"):
@@ -805,7 +807,7 @@ for f in files:
                                              if b.get("type") == "text")
     except Exception: pass
     title = (first or "(chat)").replace("\\n", " ").strip()[:70]
-    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model]))
+    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov]))
 PYEOF`;
 
 let sideMode = "sessions";
@@ -979,6 +981,21 @@ async function switchTo(it) {
     }
   }
   if (seq !== switchSeq) return;   // a newer switch took over
+  // Follow the session's own model when we still offer it; otherwise the
+  // current (default) model stays.
+  if (it.model) {
+    const m = allModels.find((x) => x.provider === it.provider
+      && x.id === it.model)
+      || allModels.find((x) => x.id === it.model);
+    if (m) {
+      const rec2 = await send({ type: "set_model",
+        provider: m.provider, modelId: m.id });
+      if (rec2 && rec2.success) {
+        setModelLabel(rec2.data || m);
+        fillModelSelect(allModels);
+      }
+    }
+  }
   if (!rec || rec.success === false) {
     statusLine((rec && rec.error) || "Could not open that chat.");
     busy = false;

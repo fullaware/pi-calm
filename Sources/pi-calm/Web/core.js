@@ -151,13 +151,13 @@ function activeModelLine(model) {
 // ---------------------------------------------------------------- sessions
 
 // Parse one TSV line from SESSION_SCAN:
-// path, cwd, title, message count, mtime epoch, model.
+// path, cwd, title, message count, mtime epoch, model, provider.
 function parseSessionLine(line) {
   const p = line.split("\t");
   if (p.length < 5 || !p[0]) return null;
   return { path: p[0], cwd: p[1] || "", title: p[2] || "(chat)",
     count: parseInt(p[3], 10) || 0, mtime: parseInt(p[4], 10) || 0,
-    model: p[5] || "" };
+    model: p[5] || "", provider: p[6] || "" };
 }
 
 // Human folder for a chat: ~/projects/… for anything under the default
