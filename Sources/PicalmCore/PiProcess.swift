@@ -57,8 +57,15 @@ public final class PiProcess {
 
     public func gwsInfoJSON() -> String {
         let exists = FileManager.default.fileExists(atPath: gwsAuthFileURL.path)
+        func has(_ name: String) -> Bool {
+            ["/opt/homebrew/bin/", "/usr/local/bin/"].contains {
+                FileManager.default.isExecutableFile(
+                    atPath: $0 + name)
+            }
+        }
         guard let raw = try? JSONSerialization.data(withJSONObject: [
             "authFile": gwsAuthFileURL.path, "exists": exists,
+            "gws": has("gws"), "gcloud": has("gcloud"),
         ]) else { return "{}" }
         return String(data: raw, encoding: .utf8) ?? "{}"
     }

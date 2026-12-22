@@ -360,10 +360,22 @@ let gwsInfo = { exists: false };
 function renderGoogle() {
   const el = $("gws-status");
   if (!el) return;
-  el.textContent = gwsInfo.exists
-    ? "Signed in — credentials at " + gwsInfo.authFile
-    : "Not signed in yet — run first-time setup, then sign in.";
+  const missing = [];
+  if (!gwsInfo.gws) missing.push("gws");
+  if (!gwsInfo.gcloud) missing.push("gcloud");
+  $("gws-install-row").hidden = missing.length === 0;
+  el.textContent = (gwsInfo.exists
+      ? "Signed in — credentials at " + gwsInfo.authFile
+      : "Not signed in yet — run first-time setup, then sign in.")
+    + (missing.length
+      ? "  Missing: " + missing.join(", ") + " — install them with the button."
+      : "");
 }
+
+$("gws-install").addEventListener("click", () =>
+  gwsCommand("command -v gws >/dev/null || brew install googleworkspace-cli;"
+    + " command -v gcloud >/dev/null || brew install --cask google-cloud-sdk",
+  "Installing brew packages"));
 
 async function gwsCommand(command, label) {
   statusLine(label + "… (browser consent may open)");
