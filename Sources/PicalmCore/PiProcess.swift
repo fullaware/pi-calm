@@ -55,6 +55,11 @@ public final class PiProcess {
     public var gwsAuthFileURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".pi/agent/gws.auth.json")
 
+    /// Is the harness itself installed?
+    public var piPresent: Bool {
+        FileManager.default.isExecutableFile(atPath: piPath)
+    }
+
     public func gwsInfoJSON(full: Bool = false) -> String {
         let exists = FileManager.default.fileExists(atPath: gwsAuthFileURL.path)
         func has(_ name: String) -> Bool {
@@ -74,6 +79,11 @@ public final class PiProcess {
             // but still gain a newer tap version).
             obj["brewVersion"] = brewRun(["--version"])
                 .split(separator: "\n").first.map(String.init) ?? ""
+            obj["pi"] = piPresent
+            if piPresent {
+                obj["piVersion"] = runAt(piPath, ["--version"])
+                    .split(separator: "\n").first.map(String.init) ?? ""
+            }
             var versions: [String: String] = [:]
             var updates: [String] = []
             let infoOut = brewRun([
@@ -148,6 +158,19 @@ public final class PiProcess {
         p.waitUntilExit()
         let s = String(data: data, encoding: .utf8) ?? ""
         return (s, "", p.terminationStatus == 0)
+    }
+
+    private func runAt(_ bin: String, _ args: [String]) -> String {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: bin)
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return "" }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return String(data: data, encoding: .utf8) ?? ""
     }
 
     private func brewRun(_ args: [String]) -> String {

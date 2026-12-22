@@ -371,6 +371,13 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 delegate?.postToWeb("gws",
                                     delegate?.pi.gwsInfoJSON(full: true) ?? "{}")
                 return
+            case "restart_pi":
+                // pi appeared after install: bring it up in the current folder
+                // and let the folder push replay that session.
+                guard let d = delegate else { return }
+                d.pi.restart(in: d.pi.cwdURL)
+                d.postToWeb("folder", jsString(d.pi.cwdURL.path))
+                return
             case "open_models_file":
                 delegate?.openModelsFile()
                 return

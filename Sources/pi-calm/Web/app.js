@@ -59,6 +59,7 @@ window.picalm = {
     try {
       gwsInfo = typeof json === "string" ? JSON.parse(json) : json;
       renderGoogle();
+      renderPi();
     } catch (e) {
       window.picalmSend({ type: "js_error", message: "gws: " + (e.stack || e) });
     }
@@ -354,7 +355,46 @@ function openSettings() {
   $("settings").classList.remove("hidden");
   renderColorGrid();
   renderGoogle();
+  renderPi();
   window.picalmSend({ type: "request_gws" });   // fresh versions/updates
+}
+
+// The harness itself: version + ✓ when installed, official installer when not.
+function renderPi() {
+  const box = $("pi-items");
+  if (!box) return;
+  box.innerHTML = "";
+  const row = document.createElement("div");
+  row.className = "gws-item";
+  const text = document.createElement("div");
+  const name = document.createElement("div");
+  name.className = "ext-name";
+  name.textContent = "pi";
+  if (gwsInfo.piVersion) {
+    const sv = document.createElement("span");
+    sv.className = "gws-ver";
+    sv.textContent = "  " + gwsInfo.piVersion;
+    name.appendChild(sv);
+  }
+  const why = document.createElement("div");
+  why.className = "ext-desc";
+  why.textContent = "The agent harness pi-calm drives (pi.dev, macOS/Linux).";
+  text.appendChild(name);
+  text.appendChild(why);
+  row.appendChild(text);
+  if (gwsInfo.pi) {
+    const ok = document.createElement("span");
+    ok.className = "gws-ok";
+    ok.textContent = "✓";
+    row.appendChild(ok);
+  } else {
+    mkBtn(row, "Install", "", async () => {
+      await gwsCommand("curl -fsSL https://pi.dev/install.sh | sh",
+        "Installing pi");
+      window.picalmSend({ type: "restart_pi" });
+    });
+  }
+  box.appendChild(row);
 }
 
 // Google section: sign-in state + the two gws flows, credentials snapshot
