@@ -576,11 +576,14 @@ async function switchTo(path) {
   const msgs = await send({ type: "get_messages" });
   const list = (msgs && msgs.data && msgs.data.messages) || [];
   for (const m of list) {
-    if (m.role === "user") addUserMessage(textOf(m.content));
-    else if (m.role === "assistant") {
-      const t = collectText(m.content);
-      if (t) { addUserlessAssistant(t); }
-    }
+    // One bad entry must not kill the rest of the replay.
+    try {
+      if (m.role === "user") addUserMessage(textOf(m.content));
+      else if (m.role === "assistant") {
+        const t = collectText(m.content);
+        if (t) addUserlessAssistant(t);
+      }
+    } catch (e) { debugLog2("replay: " + (e && e.message)); }
   }
   scrollDown();
   busy = false;
@@ -589,6 +592,9 @@ async function switchTo(path) {
 }
 
 function addUserlessAssistant(text) {
+  // One block per assistant message: reusing the current one would collapse
+  // a replayed conversation into a single overwritten bubble.
+  currentAssistant = null;
   ensureAssistant();
   currentAssistant.text = text;
   renderAssistant();

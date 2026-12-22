@@ -60,10 +60,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Autotest hook (see README): PICALM_AUTORUN submits a query once the
         // page is up; PICALM_SHOT writes a webview PNG after it settles.
         // Screenshots go outside the repo (e.g. /tmp/picalm-shots).
-        if let autorun = ProcessInfo.processInfo.environment["PICALM_AUTORUN"] {
+        let autorun = ProcessInfo.processInfo.environment["PICALM_AUTORUN"]
+        let evalJs = ProcessInfo.processInfo.environment["PICALM_EVAL"]
+        if autorun != nil || evalJs != nil {
             let shot = ProcessInfo.processInfo.environment["PICALM_SHOT"]
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-                self?.autorunAndShoot(autorun, shot)
+                self?.autorunAndShoot(autorun, evalJs, shot)
             }
         }
 
@@ -107,55 +109,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
 
-    // Submit a query, wait for the agent to settle, then snapshot the webview.
-    private func autorunAndShoot(_ query: String, _ shotPath: String?) {
+    // Autotest: optionally submit a query, optionally run arbitrary JS
+    // (PICALM_EVAL), wait for settle, then snapshot the webview.
+    private func autorunAndShoot(_ query: String?, _ evalJs: String?, _ shotPath: String?) {
         guard let webView else { return }
-        webView.evaluateJavaScript("input.value = \(jsString(query)); submit();") { _, _ in
+        func beginSettling() {
             let deadline = Date().addingTimeInterval(90)
             func check() {
                 webView.evaluateJavaScript("String(busy)") { result, _ in
                     let settled = (result as? String) == "false"
                     if settled || Date() > deadline {
-                        guard let shotPath else { return }
-                        let shoot = {
-                            webView.takeSnapshot(with: nil) { image, error in
-                                guard let image,
-                                      let tiff = image.tiffRepresentation,
-                                      let rep = NSBitmapImageRep(data: tiff),
-                                      let png = rep.representation(using: .png,
-                                                                   properties: [:])
-                                else {
-                                    debugLog("shot failed: \(error?.localizedDescription ?? "no image")")
-                                    return
+                        func doShoot() {
+                            guard let shotPath else { return }
+                            let shoot = {
+                                webView.takeSnapshot(with: nil) { image, error in
+                                    guard let image,
+                                          let tiff = image.tiffRepresentation,
+                                          let rep = NSBitmapImageRep(data: tiff),
+                                          let png = rep.representation(using: .png,
+                                                                       properties: [:])
+                                    else {
+                                        debugLog("shot failed: \(error?.localizedDescription ?? "no image")")
+                                        return
+                                    }
+                                    let url = URL(fileURLWithPath: shotPath)
+                                    try? png.write(to: url)
+                                    debugLog("shot: \(shotPath) (\(png.count) bytes)")
                                 }
-                                let url = URL(fileURLWithPath: shotPath)
-                                try? png.write(to: url)
-                                debugLog("shot: \(shotPath) (\(png.count) bytes)")
                             }
-                        }
-                        // PICALM_OPEN=sessions leaves the chats panel up for
-                        // the screenshot; wait for the list to actually fill.
-                        if ProcessInfo.processInfo.environment["PICALM_OPEN"] == "sessions" {
-                            webView.evaluateJavaScript("openSessions()") { _, _ in
-                                func waitForList(_ tries: Int) {
-                                    webView.evaluateJavaScript(
-                                        "String(document.querySelectorAll"
-                                        + "('#session-list .session-item,"
-                                        + " #session-list .session-folder').length)"
-                                    ) { r, _ in
-                                        let n = Int((r as? String) ?? "0") ?? 0
-                                        if n > 0 || tries <= 0 {
-                                            shoot()
-                                        } else {
-                                            DispatchQueue.main.asyncAfter(
-                                                deadline: .now() + 1) { waitForList(tries - 1) }
+                            // PICALM_OPEN=sessions leaves the chats panel up for
+                            // the screenshot; wait for the list to actually fill.
+                            if ProcessInfo.processInfo.environment["PICALM_OPEN"] == "sessions" {
+                                webView.evaluateJavaScript("openSessions()") { _, _ in
+                                    func waitForList(_ tries: Int) {
+                                        webView.evaluateJavaScript(
+                                            "String(document.querySelectorAll"
+                                            + "('#session-list .session-item,"
+                                            + " #session-list .session-folder').length)"
+                                        ) { r, _ in
+                                            let n = Int((r as? String) ?? "0") ?? 0
+                                            if n > 0 || tries <= 0 {
+                                                shoot()
+                                            } else {
+                                                DispatchQueue.main.asyncAfter(
+                                                    deadline: .now() + 1) { waitForList(tries - 1) }
+                                            }
                                         }
                                     }
+                                    waitForList(10)
                                 }
-                                waitForList(10)
+                            } else {
+                                shoot()
+                            }
+                        }
+                        if let evalJs {
+                            webView.evaluateJavaScript(evalJs) { _, err in
+                                if let err { debugLog("eval err: \(err.localizedDescription)") }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { doShoot() }
                             }
                         } else {
-                            shoot()
+                            doShoot()
                         }
                     } else {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { check() }
@@ -163,6 +176,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             check()
+        }
+        if let query {
+            webView.evaluateJavaScript("input.value = \(jsString(query)); submit();") { _, _ in
+                beginSettling()
+            }
+        } else {
+            beginSettling()
         }
     }
 

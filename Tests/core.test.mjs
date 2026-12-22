@@ -49,6 +49,7 @@ test("textOf and collectText", () => {
   assert.equal(core.collectText([{ type: "text", text: "a" },
     { type: "toolCall", name: "x" }, { type: "text", text: "b" }]), "a\nb");
   assert.equal(core.collectText(null), "");
+  assert.equal(core.collectText("plain string content"), "plain string content");
 });
 
 test("summarizeToolArgs", () => {
