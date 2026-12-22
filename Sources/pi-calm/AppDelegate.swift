@@ -263,7 +263,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applyTheme() {
+        // CSS keys the syntax-highlight tokens off this.
+        let name = UserDefaults.standard.string(forKey: "theme") == "light"
+            ? "light" : "dark"
         let js = """
+        document.documentElement.dataset.theme = "\(name)";
         var t = \(theme.json);
         var r = document.documentElement;
         for (var k in t) r.style.setProperty('--' + k, t[k]);
