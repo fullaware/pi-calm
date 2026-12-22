@@ -369,6 +369,20 @@ button { font: inherit; }
 .gws-ver { color: var(--text-dim); font-weight: 400; }
 .setup-item { justify-content: flex-start; cursor: pointer; }
 .setup-item input { flex: 0 0 auto; }
+/* One pane, compact rows: no per-item cards, plus a select-all master. */
+#setup-pane {
+  background: var(--panel); border-radius: 10px; padding: 4px 12px;
+  max-height: 46vh; overflow-y: auto;
+}
+.setup-all {
+  display: flex; align-items: center; gap: 8px; font-weight: 600;
+  padding: 8px 0; border-bottom: 1px solid var(--tool-line);
+  cursor: pointer;
+}
+#setup-pane .setup-item {
+  background: transparent; border-radius: 0; margin: 0; padding: 7px 0;
+}
+#setup-pane .setup-item span { flex: 1; min-width: 0; }
 .q-chip {
   display: block; width: 100%; text-align: left;
   background: var(--panel); color: var(--text);

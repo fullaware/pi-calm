@@ -434,6 +434,11 @@ function closeSetup() { $("setup").classList.add("hidden"); }
 
 $("setup-close").addEventListener("click", closeSetup);
 $("setup-skip").addEventListener("click", closeSetup);
+$("setup-all").addEventListener("change", () => {
+  const all = $("setup-all").checked;
+  document.querySelectorAll("#setup-items input")
+    .forEach((c) => { c.checked = all; });
+});
 $("setup-install").addEventListener("click", async () => {
   const on = new Set([...document.querySelectorAll("#setup-items input")]
     .filter((c) => c.checked).map((c) => c.dataset.key));
