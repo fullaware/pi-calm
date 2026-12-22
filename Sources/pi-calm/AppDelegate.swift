@@ -364,7 +364,7 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "request_gws":
                 delegate?.postToWeb("gws",
-                                    delegate?.pi.gwsInfoJSON() ?? "{}")
+                                    delegate?.pi.gwsInfoJSON(full: true) ?? "{}")
                 return
             case "open_models_file":
                 delegate?.openModelsFile()

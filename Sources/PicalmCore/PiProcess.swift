@@ -55,7 +55,7 @@ public final class PiProcess {
     public var gwsAuthFileURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".pi/agent/gws.auth.json")
 
-    public func gwsInfoJSON() -> String {
+    public func gwsInfoJSON(full: Bool = false) -> String {
         let exists = FileManager.default.fileExists(atPath: gwsAuthFileURL.path)
         func has(_ name: String) -> Bool {
             ["/opt/homebrew/bin/", "/usr/local/bin/"].contains {
@@ -63,11 +63,69 @@ public final class PiProcess {
                     atPath: $0 + name)
             }
         }
-        guard let raw = try? JSONSerialization.data(withJSONObject: [
+        var obj: [String: Any] = [
             "authFile": gwsAuthFileURL.path, "exists": exists,
             "gws": has("gws"), "gcloud": has("gcloud"),
-        ]) else { return "{}" }
+            "brew": has("brew"),
+        ]
+        if full {
+            // One brew call: installed vs latest per token, for formula and
+            // cask alike (auto-update casks stay "outdated" in brew outdated
+            // but still gain a newer tap version).
+            var versions: [String: String] = [:]
+            var updates: [String] = []
+            let infoOut = brewRun([
+                "info", "--json=v2", "googleworkspace-cli", "gcloud-cli",
+            ])
+            if let obj = (try? JSONSerialization.jsonObject(
+                with: Data(infoOut.utf8))) as? [String: Any] {
+                func note(_ token: String, _ installed: String?,
+                          _ latest: String?) {
+                    guard let installed, !installed.isEmpty else { return }
+                    versions[token] = installed
+                    if let latest, latest != installed {
+                        updates.append(token + " " + installed + " → " + latest)
+                    }
+                }
+                for f in (obj["formulae"] as? [[String: Any]]) ?? [] {
+                    let t = (f["token"] as? String)
+                        ?? (f["name"] as? String) ?? ""
+                    var inst: String?
+                    if let arr = f["installed"] as? [[String: Any]],
+                       let v = arr.first?["version"] as? String { inst = v }
+                    let lat = (f["versions"] as? [String: Any])?["stable"] as? String
+                    note(t, inst, lat)
+                }
+                for c in (obj["casks"] as? [[String: Any]]) ?? [] {
+                    note(c["token"] as? String ?? "",
+                         c["installed"] as? String, c["version"] as? String)
+                }
+            }
+            obj["versions"] = versions
+            obj["updates"] = updates
+        }
+        guard let raw = try? JSONSerialization.data(withJSONObject: obj)
+        else { return "{}" }
         return String(data: raw, encoding: .utf8) ?? "{}"
+    }
+
+    private func brewRun(_ args: [String]) -> String {
+        let brew = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first {
+            FileManager.default.isExecutableFile(atPath: $0)
+        } ?? "brew"
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: brew)
+        p.arguments = args
+        var env = ProcessInfo.processInfo.environment
+        env["HOMEBREW_NO_AUTO_UPDATE"] = "1"
+        p.environment = env
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return "" }
+        p.waitUntilExit()
+        return String(data: pipe.fileHandleForReading.readDataToEndOfFile(),
+                      encoding: .utf8) ?? ""
     }
 
     public func extensionsInfoJSON() -> String {

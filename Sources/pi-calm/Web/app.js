@@ -351,31 +351,48 @@ function openSettings() {
   $("settings").classList.remove("hidden");
   renderColorGrid();
   renderGoogle();
+  window.picalmSend({ type: "request_gws" });   // fresh versions/updates
 }
 
 // Google section: sign-in state + the two gws flows, credentials snapshot
 // kept at ~/.pi/agent/gws.auth.json.
-let gwsInfo = { exists: false };
+let gwsInfo = { exists: false, brew: true, gws: true, gcloud: true };
 
 function renderGoogle() {
   const el = $("gws-status");
   if (!el) return;
   const missing = [];
-  if (!gwsInfo.gws) missing.push("gws");
-  if (!gwsInfo.gcloud) missing.push("gcloud");
+  if (!gwsInfo.brew) missing.push("brew");
+  if (!gwsInfo.gws) missing.push("googleworkspace-cli");
+  if (!gwsInfo.gcloud) missing.push("gcloud-cli");
   $("gws-install-row").hidden = missing.length === 0;
-  el.textContent = (gwsInfo.exists
+  let text = (gwsInfo.exists
       ? "Signed in — credentials at " + gwsInfo.authFile
-      : "Not signed in yet — run first-time setup, then sign in.")
-    + (missing.length
-      ? "  Missing: " + missing.join(", ") + " — install them with the button."
-      : "");
+      : "Not signed in yet — run first-time setup, then sign in.");
+  if (gwsInfo.gws && gwsInfo.gcloud) {
+    const v = gwsInfo.versions || {};
+    const up = (gwsInfo.updates || []).join(", ");
+    text += "  googleworkspace-cli " + (v["googleworkspace-cli"] || "?")
+      + " · gcloud-cli " + (v["gcloud-cli"] || "?")
+      + (up ? " — updates: " + up : " — up to date.");
+  }
+  if (missing.length) {
+    text += "  Missing: " + missing.join(", ")
+      + (gwsInfo.brew ? "" : " (the button installs Homebrew first).")
+      + " — install them with the button.";
+  }
+  el.textContent = text;
 }
 
 $("gws-install").addEventListener("click", () =>
-  gwsCommand("command -v gws >/dev/null || brew install googleworkspace-cli;"
-    + " command -v gcloud >/dev/null || brew install --cask google-cloud-sdk",
-  "Installing brew packages"));
+  gwsCommand("command -v brew >/dev/null"
+    + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
+    + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\";"
+    + " eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
+    + " || /usr/local/bin/brew shellenv)\";"
+    + " command -v gws >/dev/null || brew install googleworkspace-cli;"
+    + " command -v gcloud >/dev/null || brew install --cask gcloud-cli",
+  "Installing brew + gws + gcloud"));
 
 async function gwsCommand(command, label) {
   statusLine(label + "… (browser consent may open)");
