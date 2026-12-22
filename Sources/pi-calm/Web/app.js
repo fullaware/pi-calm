@@ -340,7 +340,6 @@ const EXTENSIONS = [
 
 function openSettings() {
   $("settings").classList.remove("hidden");
-  renderExtensions();
   renderColorGrid();
 }
 function closeSettings() { $("settings").classList.add("hidden"); }
@@ -464,8 +463,8 @@ let extInfo = { packages: [], versions: {}, dirs: [] };
 let extUpdates = {};   // src -> newer version available
 
 function renderExtensions() {
-  const box = $("extensions");
-  if (!box) return;          // settings markup without the section
+  const box = $("ext-list");
+  if (!box) return;          // markup without the panel
   box.innerHTML = "";
   const installedPkg = new Set(extInfo.packages);
   const mkRow = (name, desc) => {
@@ -626,19 +625,28 @@ for f in files:
     print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model]))
 PYEOF`;
 
-function toggleSidebar() {
+let sideMode = "sessions";
+
+// Expand the rail into the sessions or extensions panel; clicking the active
+// mode collapses it again.
+function setSideMode(mode) {
   const sb = $("sidebar");
-  sb.classList.toggle("expanded");
-  $("sessions-open").classList.toggle("active",
-    sb.classList.contains("expanded"));
-  if (sb.classList.contains("expanded")) loadSessionList();
+  const wasOpen = sb.classList.contains("expanded") && sideMode === mode;
+  sideMode = mode;
+  sb.dataset.mode = mode;
+  sb.classList.toggle("expanded", !wasOpen);
+  $("sessions-open").classList.toggle("active", !wasOpen && mode === "sessions");
+  $("ext-open").classList.toggle("active", !wasOpen && mode === "ext");
+  if (wasOpen) return;
+  if (mode === "sessions") loadSessionList();
+  else renderExtensions();
 }
 
 // Used by the autotest hook (PICALM_OPEN=sessions).
 function openSessions() {
   const sb = $("sidebar");
-  if (!sb.classList.contains("expanded")) toggleSidebar();
-  else loadSessionList();
+  if (sb.classList.contains("expanded") && sideMode === "sessions") loadSessionList();
+  else setSideMode("sessions");
 }
 
 async function loadSessionList() {
@@ -763,7 +771,8 @@ function addUserlessAssistant(text) {
   renderAssistant();
 }
 
-$("sessions-open").addEventListener("click", toggleSidebar);
+$("sessions-open").addEventListener("click", () => setSideMode("sessions"));
+$("ext-open").addEventListener("click", () => setSideMode("ext"));
 $("pick-folder").addEventListener("click", () => {
   window.picalmSend({ type: "pick_folder" });
 });

@@ -7,16 +7,18 @@
 </head>
 <body>
 
-<div id="sidebar">
+<div id="sidebar" data-mode="sessions">
   <div class="side-top">
-    <button id="new-chat" title="New session">✚</button>
-    <button id="sessions-open" title="Sessions">☰</button>
+    <button id="new-chat" title="New session">✚<span class="side-label">New session</span></button>
+    <button id="sessions-open" title="Sessions">☰<span class="side-label">Sessions</span></button>
+    <button id="ext-open" title="Extensions">🧩<span class="side-label">Extensions</span></button>
   </div>
   <div id="pick-folder-row">
     <button id="pick-folder" title="Start a new chat in another folder">Choose folder…</button>
   </div>
   <div id="session-detail" class="hidden"></div>
   <div id="session-list"></div>
+  <div id="ext-list"></div>
   <div class="side-bottom">
     <button id="settings-open" title="Settings">⚙︎</button>
   </div>
@@ -65,11 +67,6 @@
       <input id="font-scale" type="range" min="80" max="150" step="5" value="100">
       <span id="font-scale-val" class="hint">100%</span>
     </div>
-
-    <h3>Extensions</h3>
-    <p class="hint">Pi extensions add superpowers. These are the recommended
-    ones — Pi will explain each before installing.</p>
-    <div id="extensions"></div>
 
     <h3>Model</h3>
     <div class="row">
