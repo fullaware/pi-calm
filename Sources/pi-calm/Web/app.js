@@ -846,14 +846,19 @@ document.addEventListener("click", (e) => {
 // On launch, resume the most recent chat: same scan as the ☰ panel, newest
 // entry wins; switchTo replays its history into the chat.
 async function continuePrevious() {
+  // pi's --continue already resumed the newest session for the selected
+  // folder; get_state tells us which file that is — replay it so the UI
+  // shows the same conversation.
+  const st = await send({ type: "get_state" });
+  const path = (st && st.data && st.data.sessionFile) || "";
+  if (!path) return;
   const rec = await send({ type: "bash", command: SESSION_SCAN,
     excludeFromContext: true });
   const out = (rec && rec.data && rec.data.output) || "";
   const items = out.split("\n").map((l) => l.trim()).filter(Boolean)
     .map(parseSessionLine).filter(Boolean);
-  if (!items.length) return;
-  const newest = items.reduce((a, b) => (b.mtime > a.mtime ? b : a));
-  await switchTo(newest);
+  const cur = items.find((i) => i.path === path);
+  if (cur) await switchTo(cur);
 }
 continuePrevious();
 
