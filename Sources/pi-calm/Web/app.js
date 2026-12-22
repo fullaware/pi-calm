@@ -954,7 +954,10 @@ function renderSessionDetail(it) {
   }
 }
 
+// Latest switch wins: a slow replay must not paint over a newer one.
+let switchSeq = 0;
 async function switchTo(it) {
+  const seq = ++switchSeq;
   const path = it.path;
   renderSessionDetail(it);
   messagesEl.innerHTML = "";
@@ -975,6 +978,7 @@ async function switchTo(it) {
       rec = await send({ type: "switch_session", sessionPath: path });
     }
   }
+  if (seq !== switchSeq) return;   // a newer switch took over
   if (!rec || rec.success === false) {
     statusLine((rec && rec.error) || "Could not open that chat.");
     busy = false;
@@ -983,6 +987,12 @@ async function switchTo(it) {
   }
   // Replay the conversation so the user sees the history.
   const msgs = await send({ type: "get_messages" });
+  if (seq !== switchSeq) return;   // a newer switch took over
+  // The topbar folder follows the session: pi's cwd changes with it.
+  const cl = $("cwd-label");
+  if (cl && it.cwd) {
+    cl.textContent = it.cwd.split("/").filter(Boolean).pop() || it.cwd;
+  }
   const list = (msgs && msgs.data && msgs.data.messages) || [];
   for (const m of list) {
     // One bad entry must not kill the rest of the replay.
