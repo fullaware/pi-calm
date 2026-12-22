@@ -104,6 +104,13 @@ test("activeModelLine formats name, provider, context", () => {
 
 // ---------------------------------------------------------------- streaming
 
+test("cssVarName: camelCase slots map to kebab-case custom properties", () => {
+  assert.equal(core.cssVarName("inputBg"), "--input-bg");
+  assert.equal(core.cssVarName("userBubble"), "--user-bubble");
+  assert.equal(core.cssVarName("bg"), "--bg");
+  assert.equal(core.cssVarName("codeBg"), "--code-bg");
+});
+
 test("stripAnsi removes color codes", () => {
   assert.equal(core.stripAnsi("\u001b[38;2;126;136;142m⚡ TPS:\u001b[39m 42"), "⚡ TPS: 42");
   assert.equal(core.stripAnsi("plain"), "plain");

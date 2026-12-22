@@ -91,6 +91,12 @@ function summarizeToolArgs(name, args) {
 
 // ---------------------------------------------------------------- streaming
 
+// Theme slots are camelCase in Swift/JS; CSS custom properties are kebab-case
+// and case-sensitive. One mapping so the two can't drift apart again.
+function cssVarName(key) {
+  return "--" + key.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+}
+
 // Strip ANSI color codes (extensions emit them in status text).
 function stripAnsi(s) {
   return String(s).replace(/\u001b\[[0-9;]*m/g, "");
@@ -192,6 +198,6 @@ if (typeof module !== "undefined" && module.exports) {
     esc, inline, markdown, textOf, collectText, summarizeToolArgs,
     groupModelsByProvider, byModelName, modelOptionLabel, modelNote,
     activeModelLine, parseSessionLine, sessionFolder, sessionAgo,
-    stripAnsi, fmtTokens, groupByFolder,
+    stripAnsi, fmtTokens, groupByFolder, cssVarName,
   };
 }

@@ -35,7 +35,7 @@ window.picalm = {
   },
   theme(t) {
     const r = document.documentElement.style;
-    for (const k in t) { if (k !== "name") r.setProperty("--" + k, t[k]); }
+    for (const k in t) { if (k !== "name") r.setProperty(cssVarName(k), t[k]); }
     if (t.name) currentThemeName = t.name;
     document.querySelectorAll(".theme-btn").forEach((b) =>
       b.classList.toggle("active", b.dataset.theme === currentThemeName));
@@ -357,7 +357,7 @@ function renderColorGrid() {
     const picker = document.createElement("input");
     picker.type = "color";
     picker.value = getComputedStyle(document.documentElement)
-      .getPropertyValue("--" + key).trim() || "#000000";
+      .getPropertyValue(cssVarName(key)).trim() || "#000000";
     picker.addEventListener("input", () => {
       window.picalmSend({ type: "set_color", key, value: picker.value });
     });

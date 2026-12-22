@@ -23,7 +23,7 @@ public struct Theme {
         bg: "#101216", panel: "#191c22", text: "#eceef1", textDim: "#8b919c",
         accent: "#7aa2f7",
         userBubble: "#232a38", assistantBg: "#171a20",
-        inputBg: "#191c22", inputText: "#f2f4f7", inputBorder: "#2c313b",
+        inputBg: "#323947", inputText: "#f2f4f7", inputBorder: "#4b5568",
         toolLine: "#7d838f", codeBg: "#12141a")
 
     public static let light = Theme(
