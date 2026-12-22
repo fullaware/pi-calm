@@ -399,6 +399,34 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                     }
                 }
                 return
+            case "set_skill_modes":
+                // Bulk mode flip: one frontmatter edit per path, one reload.
+                for e in (body["list"] as? [[String: Any]]) ?? [] {
+                    guard let p = e["path"] as? String,
+                          let auto = e["auto"] as? Bool,
+                          var text = try? String(contentsOf: URL(fileURLWithPath:
+                            (p as NSString).expandingTildeInPath),
+                            encoding: .utf8) else { continue }
+                    let want = "disable-model-invocation: "
+                        + (auto ? "false" : "true")
+                    var lines = text.split(separator: "\n",
+                                           omittingEmptySubsequences: false)
+                        .map(String.init)
+                    if lines.contains(where: { $0.hasPrefix("disable-model-invocation:") }) {
+                        lines = lines.map { $0.hasPrefix("disable-model-invocation:")
+                            ? want : $0 }
+                    } else if let close = lines.firstIndex(of: "---")
+                        .flatMap({ lines[$0...].dropFirst()
+                            .firstIndex(of: "---") }) {
+                        lines.insert(want, at: close)
+                    }
+                    try? lines.joined(separator: "\n")
+                        .write(to: URL(fileURLWithPath:
+                          (p as NSString).expandingTildeInPath),
+                          atomically: true, encoding: .utf8)
+                }
+                delegate?.restartPi()
+                return
             case "set_skill_content":
                 if let p = body["path"] as? String,
                    let c = body["content"] as? String {

@@ -469,6 +469,11 @@ body.skills-open #chat { display: none; }
 }
 #skills-head h2 { margin: 0; font-size: 18px; }
 #skills-actions { margin-left: auto; display: flex; gap: 8px; }
+#skills-head .setup-all { padding: 0; border-bottom: none; }
+.skill-cb { align-self: center; flex: 0 0 auto; margin-right: 6px; }
+.skill-btns {
+  display: flex; gap: 8px; align-items: center; flex: 0 0 auto;
+}
 #skills-actions button {
   background: var(--panel); color: var(--text-dim); border: none;
   border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 12px;

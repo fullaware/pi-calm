@@ -250,10 +250,11 @@ function renderSkills() {
   const note = document.createElement("p");
   note.className = "hint";
   const listed = list.reduce((n, s) => n + (s.front || 0), 0);
-  note.textContent = list.length
-    ? list.length + " skills — ≈" + listed + " tok of every system prompt "
-      + "for the listings; a skill's full text loads only when invoked. "
-      + "Manual = /skill:name, Auto-load = Pi invokes on a matching task."
+  note.innerHTML = list.length
+    ? list.length + " skills — <b class=\"skill-tok\">≈" + listed + " tok</b>"
+      + " of every system prompt for the listings; a skill's full text loads"
+      + " only when invoked. Manual = /skill:name, Auto-load = Pi invokes on"
+      + " a matching task."
     : "No skills discovered yet.";
   box.appendChild(note);
   // Built-in editor: one skill's SKILL.md in a textarea with Save/Cancel.
@@ -301,6 +302,12 @@ function renderSkills() {
   for (const s of list) {
     const row = document.createElement("div");
     row.className = "gws-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = true;
+    cb.className = "skill-cb";
+    cb.dataset.path = s.path;
+    row.appendChild(cb);
     const text = document.createElement("div");
     const name = document.createElement("div");
     name.className = "ext-name skill-name";
@@ -318,14 +325,16 @@ function renderSkills() {
     text.appendChild(name);
     text.appendChild(why);
     row.appendChild(text);
-    mkBtn(row, s.manual ? "Manual" : "Auto-load", "", () => {
+    const btns = document.createElement("div");
+    btns.className = "skill-btns";
+    mkBtn(btns, s.manual ? "Manual" : "Auto-load", "", () => {
       // Flip to the other mode: currently auto → make manual, and vice
       // versa. (Sending !s.manual wrote an explicit auto over a default
       // auto — a visible no-op.)
       window.picalmSend({ type: "set_skill_mode",
         path: s.path, auto: s.manual });
     });
-    mkBtn(row, "Edit", "", () => {
+    mkBtn(btns, "Edit", "", () => {
       editingPath = s.path;
       editingContent = "";
       renderSkills();
@@ -342,7 +351,8 @@ function renderSkills() {
         window.picalmSend({ type: "delete_skill", path: s.path });
       }
     });
-    row.appendChild(del);
+    btns.appendChild(del);
+    row.appendChild(btns);
     box.appendChild(row);
   }
 }
@@ -366,6 +376,22 @@ function closeSkills() {
 $("skills-close").addEventListener("click", closeSkills);
 $("skills-reload").addEventListener("click", () =>
   window.picalmSend({ type: "restart_pi" }));
+
+// Bulk mode: select-all gate + Set Manual / Set Auto-load over the checked
+// rows; Swift edits every frontmatter and reloads pi once.
+$("skills-all").addEventListener("change", () => {
+  const on = $("skills-all").checked;
+  document.querySelectorAll("#skills-items .skill-cb")
+    .forEach((c) => { c.checked = on; });
+});
+const bulkModes = (auto) => {
+  const list = [...document.querySelectorAll("#skills-items .skill-cb")]
+    .filter((c) => c.checked)
+    .map((c) => ({ path: c.dataset.path, auto }));
+  if (list.length) window.picalmSend({ type: "set_skill_modes", list });
+};
+$("skills-manual").addEventListener("click", () => bulkModes(false));
+$("skills-auto").addEventListener("click", () => bulkModes(true));
 
 // ---------------------------------------------------------------- doc panel
 // .md / .html assets render on the right with the chat compressed; chips in
