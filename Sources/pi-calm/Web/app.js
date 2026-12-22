@@ -315,9 +315,11 @@ function renderSkills() {
     name.textContent = s.name;
     if (s.tokens) {
       const tv = document.createElement("span");
-      tv.className = "gws-ver skill-tok";
-      tv.textContent = "  ≈ " + (s.front || 0) + " tok listed · "
-        + s.tokens + " tok when loaded";
+      tv.className = "gws-ver";
+      // Only the two numbers carry the bold amber; the words stay dim.
+      tv.innerHTML = "  ≈ <b class=\"skill-tok\">" + (s.front || 0)
+        + "</b> tok listed · <b class=\"skill-tok\">" + s.tokens
+        + "</b> tok when loaded";
       name.appendChild(tv);
     }
     const why = document.createElement("div");

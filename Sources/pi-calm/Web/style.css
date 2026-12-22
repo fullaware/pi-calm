@@ -390,7 +390,7 @@ button { font: inherit; }
 .gws-ver { color: var(--text-dim); font-weight: 400; }
 /* After .gws-ver on purpose: token estimates must win the cascade. */
 .skill-name { color: var(--hl-attr); font-weight: 700; }
-.skill-name .skill-tok { color: var(--hl-attr); font-weight: 700; }
+.skill-tok { color: var(--hl-attr); font-weight: 700; }
 .skill-text { flex: 1 1 140px; min-width: 0; }
 /* Doc side panel: rendered / code views of .md and .html assets. */
 #doc {
