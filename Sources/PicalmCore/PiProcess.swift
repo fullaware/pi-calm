@@ -98,7 +98,8 @@ public final class PiProcess {
                     } else if t.hasPrefix("description:") {
                         desc = cleanFront(t.dropFirst(12))
                     } else if t.hasPrefix("disable-model-invocation:") {
-                        manual = cleanFront(t.dropFirst(24))
+                        manual = cleanFront(
+                            t.dropFirst("disable-model-invocation:".count))
                             == "true"
                     }
                 }
