@@ -24,7 +24,7 @@ public struct Theme {
         accent: "#7aa2f7",
         userBubble: "#232a38", assistantBg: "#171a20",
         inputBg: "#323947", inputText: "#f2f4f7", inputBorder: "#74a7fe",
-        toolLine: "#7d838f", codeBg: "#12141a")
+        toolLine: "#232323", codeBg: "#12141a")
 
     public static let light = Theme(
         bg: "#f6f6f4", panel: "#ffffff", text: "#23252b", textDim: "#6b7280",
