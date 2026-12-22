@@ -440,10 +440,10 @@ pre.doc-code {
 [data-theme="light"] {
   --hl-comment: #8c8fa1;
   --hl-tag: #1e66f5;
-  --hl-attr: #df8e1d;
+  --hl-attr: #b45309;   /* darker amber: the Latte yellow strains on white */
   --hl-str: #40a02b;
   --hl-kw: #8839ef;
-  --hl-head: #ea76cb;
+  --hl-head: #1e66f5;   /* bold blue: the Latte pink was too loud */
 }
 .hl-c { color: var(--hl-comment); font-style: italic; }
 .hl-t { color: var(--hl-tag); }
