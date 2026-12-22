@@ -71,7 +71,7 @@ public final class PiProcess {
         var obj: [String: Any] = [
             "authFile": gwsAuthFileURL.path, "exists": exists,
             "gws": has("gws"), "gcloud": has("gcloud"),
-            "brew": has("brew"),
+            "brew": has("brew"), "pi": piPresent,
         ]
         if full {
             // One brew call: installed vs latest per token, for formula and
@@ -79,11 +79,10 @@ public final class PiProcess {
             // but still gain a newer tap version).
             obj["brewVersion"] = brewRun(["--version"])
                 .split(separator: "\n").first.map(String.init) ?? ""
-            obj["pi"] = piPresent
-            if piPresent {
-                obj["piVersion"] = runAt(piPath, ["--version"])
+            obj["piVersion"] = piPresent
+                ? runAt(piPath, ["--version"])
                     .split(separator: "\n").first.map(String.init) ?? ""
-            }
+                : ""
             var versions: [String: String] = [:]
             var updates: [String] = []
             let infoOut = brewRun([

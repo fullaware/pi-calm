@@ -60,6 +60,8 @@ window.picalm = {
       gwsInfo = typeof json === "string" ? JSON.parse(json) : json;
       renderGoogle();
       renderPi();
+      // First launch without pi: offer the whole setup in one modal.
+      if (!gwsInfo.pi && !setupShown) { setupShown = true; openSetup(); }
     } catch (e) {
       window.picalmSend({ type: "js_error", message: "gws: " + (e.stack || e) });
     }
@@ -397,6 +399,70 @@ function renderPi() {
   box.appendChild(row);
 }
 
+// First-launch setup: offer harness + recommended extensions + Google auth
+// apps in one modal, all pre-checked.
+const SETUP_ITEMS = [
+  ["pi", "pi — the agent harness (pi.dev installer)."],
+  ["extensions", "Recommended extensions — web-access, subagents, token-speed, ponytail."],
+  ["google", "Google Workspace auth apps — Homebrew, googleworkspace-cli, gcloud-cli."],
+];
+let setupShown = false;
+
+function openSetup() {
+  const box = $("setup-items");
+  box.innerHTML = "";
+  for (const [key, why] of SETUP_ITEMS) {
+    const row = document.createElement("label");
+    row.className = "gws-item setup-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = true;
+    cb.dataset.key = key;
+    const span = document.createElement("span");
+    span.className = "ext-desc";
+    span.textContent = why;
+    row.appendChild(cb);
+    row.appendChild(span);
+    box.appendChild(row);
+  }
+  $("setup-why").textContent =
+    "pi-calm couldn't find pi. Install it now, with the recommended extras?";
+  $("setup").classList.remove("hidden");
+}
+function closeSetup() { $("setup").classList.add("hidden"); }
+
+$("setup-close").addEventListener("click", closeSetup);
+$("setup-skip").addEventListener("click", closeSetup);
+$("setup-install").addEventListener("click", async () => {
+  const on = [...document.querySelectorAll("#setup-items input")]
+    .filter((c) => c.checked).map((c) => c.dataset.key);
+  const parts = [];
+  if (on.includes("pi")) parts.push("curl -fsSL https://pi.dev/install.sh | sh");
+  if (on.includes("extensions")) {
+    for (const e of EXTENSIONS) parts.push("pi install " + e.src);
+  }
+  if (on.includes("google")) {
+    parts.push("command -v brew >/dev/null"
+      + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
+      + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\";"
+      + " eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
+      + " || /usr/local/bin/brew shellenv)\";"
+      + " command -v gws >/dev/null || brew install googleworkspace-cli;"
+      + " command -v gcloud >/dev/null || brew install --cask gcloud-cli");
+  }
+  closeSetup();
+  if (!parts.length) return;
+  statusLine("Setting up pi-calm… (npm can take a minute)");
+  const rec = await send({ type: "bash", command: parts.join(" ; ") });
+  statusLine(rec && rec.success !== false
+    ? "Setup done."
+    : "Setup failed: " + ((rec && rec.error) || "unknown error"));
+  if (on.includes("pi") && !gwsInfo.pi) {
+    window.picalmSend({ type: "restart_pi" });
+  }
+  window.picalmSend({ type: "request_gws" });
+});
+
 // Google section: sign-in state + the two gws flows, credentials snapshot
 // kept at ~/.pi/agent/gws.auth.json.
 let gwsInfo = { exists: false, brew: true, gws: true, gcloud: true };
@@ -565,7 +631,8 @@ function closeHelp() { $("help").classList.add("hidden"); }
 
 // Clicking the dimmed backdrop (not the card) closes the modal.
 for (const [overlay, close] of [["settings", closeSettings],
-                                ["help", closeHelp]]) {
+                                ["help", closeHelp],
+                                ["setup", closeSetup]]) {
   $(overlay).addEventListener("click", (e) => {
     if (e.target === $(overlay)) close();
   });
