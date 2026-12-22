@@ -46,12 +46,19 @@ window.picalm = {
     try { fillModelSelect(typeof json === "string" ? JSON.parse(json) : json); }
     catch (e) { window.picalmSend({ type: "js_error", message: "models: " + (e.stack || e) }); }
   },
+  fontsize(pct) {
+    const n = Math.max(80, Math.min(150, Number(pct) || 100));
+    document.body.style.zoom = String(n / 100);
+    const s = $("font-scale");
+    if (s) s.value = String(n);
+    const v = $("font-scale-val");
+    if (v) v.textContent = n + "%";
+  },
   folder(path) {
     // pi relaunched in a new working folder: reset the view and label it.
     const cl = $("cwd-label");
     if (cl) cl.textContent = path.split("/").filter(Boolean).pop() || path;
-    messagesEl.innerHTML = "";
-    currentAssistant = null;
+    messagesEl.innerHTML = "";    currentAssistant = null;
     busy = false;
     setComposer();
     setStatus("");
@@ -648,8 +655,13 @@ $("sessions-open").addEventListener("click", toggleSidebar);
 $("pick-folder").addEventListener("click", () => {
   window.picalmSend({ type: "pick_folder" });
 });
-$("cwd-label").addEventListener("click", () => {
+$("cwd-wrap").addEventListener("click", () => {
   window.picalmSend({ type: "pick_folder" });
+});
+$("font-scale").addEventListener("input", () => {
+  const pct = Number($("font-scale").value);
+  $("font-scale-val").textContent = pct + "%";
+  window.picalmSend({ type: "set_font_scale", pct });
 });
 $("new-chat").addEventListener("click", async () => {
   messagesEl.innerHTML = "";
@@ -673,6 +685,7 @@ $("new-chat").addEventListener("click", async () => {
 // page finished loading.
 (async () => {
   window.picalmSend({ type: "request_models" });
+  autoGrow();
   const rec = await send({ type: "get_state" });
   if (rec && rec.success && rec.data) {
     setModelLabel(rec.data.model);

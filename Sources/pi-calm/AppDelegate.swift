@@ -66,7 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let autorun = ProcessInfo.processInfo.environment["PICALM_AUTORUN"]
         let evalJs = ProcessInfo.processInfo.environment["PICALM_EVAL"]
         let openUI = ProcessInfo.processInfo.environment["PICALM_OPEN"]
-        if autorun != nil || evalJs != nil || openUI != nil {
+        let shotEnv = ProcessInfo.processInfo.environment["PICALM_SHOT"]
+        if autorun != nil || evalJs != nil || openUI != nil || shotEnv != nil {
             let shot = ProcessInfo.processInfo.environment["PICALM_SHOT"]
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
                 self?.autorunAndShoot(autorun, evalJs, shot)
@@ -213,8 +214,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         postToWeb("theme", theme.json)
         // Label the topbar folder; get_state doesn't carry cwd.
         postToWeb("folder", jsString(pi.cwdURL.path))
+        postToWeb("fontsize", String(UserDefaults.standard.integer(forKey: "fontScale")))
         // Push the model list whenever it arrives (pi may answer after load).
         postToWeb("models", pi.modelsJSON)
+    }
+
+    func setFontScale(_ pct: Int?) {
+        let n = min(150, max(80, pct ?? 100))
+        UserDefaults.standard.set(n, forKey: "fontScale")
+        postToWeb("fontsize", String(n))
     }
 
     // JS -> Swift
@@ -344,6 +352,9 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "pick_folder":
                 delegate?.pickFolder()
+                return
+            case "set_font_scale":
+                delegate?.setFontScale(body["pct"] as? Int)
                 return
             case "dbg":
                 debugLog(body["msg"] as? String ?? "")
