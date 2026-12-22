@@ -436,10 +436,16 @@ body.skills-open #chat { display: none; }
   padding: 12px 20px; border-top: 1px solid var(--tool-line);
 }
 #skills-foot button {
-  background: var(--panel); color: var(--text-dim); border: none;
+  background: var(--accent); color: #10131a; border: none;
   border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 12px;
+  font-weight: 600;
 }
-#skills-foot button:hover { color: var(--text); }
+#skills-foot button:hover { filter: brightness(1.1); }
+#skills-foot #skills-close {
+  background: transparent; color: var(--accent);
+  border: 1px solid var(--accent); font-weight: 400;
+}
+#skills-foot #skills-close:hover { background: var(--panel); }
 #skills-items { flex: 1; overflow-y: auto; padding: 12px 20px; }
 
 /* Setup: select-all master on top, then one detail card per group. */
