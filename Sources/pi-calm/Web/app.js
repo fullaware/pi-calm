@@ -345,16 +345,22 @@ function renderSkills() {
 }
 
 $("skills-open").addEventListener("click", () => {
+  // Toggle: clicking the rail icon again collapses the page.
+  if (document.body.classList.contains("skills-open")) {
+    closeSkills();
+    return;
+  }
   document.body.classList.add("skills-open");
   $("skills-page").classList.remove("hidden");
   $("skills-open").classList.add("active");
   window.picalmSend({ type: "request_skills" });
 });
-$("skills-close").addEventListener("click", () => {
+function closeSkills() {
   document.body.classList.remove("skills-open");
   $("skills-page").classList.add("hidden");
   $("skills-open").classList.remove("active");
-});
+}
+$("skills-close").addEventListener("click", closeSkills);
 $("skills-reload").addEventListener("click", () =>
   window.picalmSend({ type: "restart_pi" }));
 
