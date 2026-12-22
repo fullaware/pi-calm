@@ -72,13 +72,16 @@ window.picalm = {
     if (v) v.textContent = n + "%";
   },
   folder(path) {
-    // pi relaunched in a new working folder: reset the view and label it.
+    // pi relaunched in a new working folder: reset the view and label it,
+    // then continue that folder's last session (--continue already did the
+    // server side; the UI has to catch up).
     const cl = $("cwd-label");
     if (cl) cl.textContent = path.split("/").filter(Boolean).pop() || path;
     messagesEl.innerHTML = "";    currentAssistant = null;
     busy = false;
     setComposer();
     setStatus("");
+    continuePrevious();
   },
 };
 
@@ -860,7 +863,6 @@ async function continuePrevious() {
   const cur = items.find((i) => i.path === path);
   if (cur) await switchTo(cur);
 }
-continuePrevious();
 
 async function loadSessionList() {
   const box = $("session-list");

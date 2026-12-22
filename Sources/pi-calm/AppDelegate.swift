@@ -301,7 +301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         debugLog("pickFolder starts at \(panel.directoryURL?.path ?? "?")")
         panel.begin { [weak self] resp in
             guard let self, resp == .OK, let url = panel.url else { return }
-            self.pi.restart(in: url)
+            self.pi.restart(in: url, freshSession: false)
             self.postToWeb("folder", jsString(url.path))
         }
     }
