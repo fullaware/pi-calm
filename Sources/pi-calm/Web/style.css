@@ -367,9 +367,6 @@ button { font: inherit; }
 .gws-item > div:first-child { flex: 1 1 140px; min-width: 0; }
 .gws-item button { flex: 0 0 auto; }
 .del-icon { display: flex; align-items: center; padding: 6px 9px; }
-/* Skills rows: name and token estimate stand out in the theme's amber. */
-.skill-name { color: var(--hl-attr); font-weight: 700; }
-.skill-tok { color: var(--hl-attr); font-weight: 700; }
 .skill-editor .skill-ta {
   width: 100%; min-height: 55vh; margin: 8px 0;
   background: transparent; color: transparent;
@@ -391,6 +388,10 @@ button { font: inherit; }
 .skill-bar { display: flex; gap: 8px; justify-content: flex-end; }
 .gws-ok { color: #3fb950; font-size: 18px; font-weight: 700; padding: 0 6px; }
 .gws-ver { color: var(--text-dim); font-weight: 400; }
+/* After .gws-ver on purpose: token estimates must win the cascade. */
+.skill-name { color: var(--hl-attr); font-weight: 700; }
+.skill-name .skill-tok { color: var(--hl-attr); font-weight: 700; }
+.skill-text { flex: 1 1 140px; min-width: 0; }
 /* Doc side panel: rendered / code views of .md and .html assets. */
 #doc {
   flex: 0 0 46%; min-width: 0; display: flex; flex-direction: column;
@@ -470,7 +471,7 @@ body.skills-open #chat { display: none; }
 #skills-head h2 { margin: 0; font-size: 18px; }
 #skills-actions { margin-left: auto; display: flex; gap: 8px; }
 #skills-head .setup-all { padding: 0; border-bottom: none; }
-.skill-cb { align-self: center; flex: 0 0 auto; margin-right: 6px; }
+.skill-cb { align-self: flex-start; flex: 0 0 auto; margin: 4px 6px 0 0; }
 .skill-btns {
   display: flex; gap: 8px; align-items: center; flex: 0 0 auto;
 }

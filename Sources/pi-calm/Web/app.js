@@ -309,6 +309,7 @@ function renderSkills() {
     cb.dataset.path = s.path;
     row.appendChild(cb);
     const text = document.createElement("div");
+    text.className = "skill-text";
     const name = document.createElement("div");
     name.className = "ext-name skill-name";
     name.textContent = s.name;
