@@ -296,13 +296,22 @@ body {
 
 /* Session picker */
 .session-item {
+  position: relative;
   background: var(--bg); border-radius: 10px; padding: 10px 14px;
   margin: 6px 0; cursor: pointer; color: var(--text);
 }
 .session-item:hover { outline: 1px solid var(--accent); }
 .session-title {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding-right: 26px;
 }
+.session-del {
+  position: absolute; top: 6px; right: 6px;
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 3px 4px; border-radius: 6px;
+  display: flex; align-items: center;
+}
+.session-del:hover { color: var(--text); background: var(--bg); }
 .session-meta {
   color: var(--text-dim); font-size: 12px; margin-top: 2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

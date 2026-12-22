@@ -748,9 +748,32 @@ async function loadSessionList() {
       div.appendChild(t);
       div.appendChild(meta);
       div.title = it.cwd || it.path;
+      const del = document.createElement("button");
+      del.className = "session-del";
+      del.title = "Delete this chat";
+      del.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13"'
+        + ' aria-hidden="true"><path fill="currentColor"'
+        + ' d="M6 1h4v2h5v2H1V3h5V1zM3.2 6h9.6l-.9 9H4.1l-.9-9z"/></svg>';
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteSession(it);
+      });
+      div.appendChild(del);
       div.addEventListener("click", () => switchTo(it));
       box.appendChild(div);
     }
+  }
+}
+
+// Delete a chat file after confirmation; refresh the list either way.
+async function deleteSession(it) {
+  if (!confirm("Delete this chat?")) return;
+  const rec = await send({ type: "bash", command: "rm -f \"" + it.path + "\"" });
+  if (rec && rec.success !== false) {
+    loadSessionList();
+    statusLine("Deleted chat.");
+  } else {
+    statusLine("Delete failed: " + ((rec && rec.error) || "unknown error"));
   }
 }
 
