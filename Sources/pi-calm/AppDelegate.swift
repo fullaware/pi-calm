@@ -46,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.titleVisibility = .hidden
         window.center()
         window.makeKeyAndOrderFront(nil)
+        if ProcessInfo.processInfo.environment["PICALM_FULLSCREEN"] == "1" {
+            window.toggleFullScreen(nil)
+        }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
 
