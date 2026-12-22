@@ -436,7 +436,7 @@ body.skills-open #chat { display: none; }
   padding: 12px 20px; border-top: 1px solid var(--tool-line);
 }
 #skills-foot button {
-  background: var(--accent); color: #10131a; border: none;
+  background: #e0955c; color: #f6f6f4; border: none;
   border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 12px;
   font-weight: 600;
 }
