@@ -65,7 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Screenshots go outside the repo (e.g. /tmp/picalm-shots).
         let autorun = ProcessInfo.processInfo.environment["PICALM_AUTORUN"]
         let evalJs = ProcessInfo.processInfo.environment["PICALM_EVAL"]
-        if autorun != nil || evalJs != nil {
+        let openUI = ProcessInfo.processInfo.environment["PICALM_OPEN"]
+        if autorun != nil || evalJs != nil || openUI != nil {
             let shot = ProcessInfo.processInfo.environment["PICALM_SHOT"]
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
                 self?.autorunAndShoot(autorun, evalJs, shot)
@@ -161,7 +162,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                             + " #session-list .session-folder').length)"
                                         ) { r, _ in
                                             let n = Int((r as? String) ?? "0") ?? 0
-                                            if n > 0 || tries <= 0 {
+                                            if n > 0 {
+                                                // Pick the first chat so the shot
+                                                // shows the expanded detail card.
+                                                webView.evaluateJavaScript(
+                                                    "var i = document.querySelector('.session-item');"
+                                                    + " if (i) i.click();") { _, _ in
+                                                    DispatchQueue.main.asyncAfter(
+                                                        deadline: .now() + 3) { shoot() }
+                                                }
+                                            } else if tries <= 0 {
                                                 shoot()
                                             } else {
                                                 DispatchQueue.main.asyncAfter(

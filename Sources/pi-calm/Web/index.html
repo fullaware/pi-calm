@@ -7,6 +7,26 @@
 </head>
 <body>
 
+<div id="sidebar">
+  <div class="side-top">
+    <button id="new-chat" title="New session">✚</button>
+    <button id="sessions-open" title="Sessions">☰</button>
+  </div>
+  <div id="pick-folder-row">
+    <button id="pick-folder" title="Start a new chat in another folder">Choose folder…</button>
+  </div>
+  <div id="session-detail" class="hidden"></div>
+  <div id="session-list"></div>
+  <div class="side-bottom">
+    <button id="settings-open" title="Settings">⚙︎</button>
+  </div>
+</div>
+
+<div id="topbar">
+  <span id="cwd-label" title="Session folder — click to change"></span>
+  <select id="model-select" title="Active model — click to switch"></select>
+</div>
+
 <div id="chat">
   <div id="messages"></div>
   <div id="status" class="hidden"></div>
@@ -33,49 +53,24 @@
     </div>
     <div id="color-grid"></div>
 
-        <h3>Model</h3>
-        <div class="row">
-          <label>Active model</label>
-          <span id="active-model" class="hint"></span>
-        </div>
-        <p class="hint" id="model-note"></p>
-        <div class="row" style="margin-top:10px">
-          <label>Custom models</label>
-          <button id="edit-models">Edit models.json</button>
-          <button id="models-reload">Reload list</button>
-        </div>
-        <p class="hint">Edits open in your default JSON editor; use Reload
-        list afterwards (a Pi restart is needed for brand-new providers).</p>
-
     <h3>Extensions</h3>
-    <p class="hint">Pi extensions add superpowers. These are the recommended ones —
-    Pi will explain each before installing.</p>
+    <p class="hint">Pi extensions add superpowers. These are the recommended
+    ones — Pi will explain each before installing.</p>
     <div id="extensions"></div>
 
-  </div>
-</div>
-
-<div id="topbar">
-  <button id="new-chat" title="New chat">✚</button>
-  <button id="sessions-open" title="Sessions">☰</button>
-  <button id="settings-open" title="Settings">⚙︎</button>
-  <span id="cwd-label" title="Session folder — click to change"></span>
-  <select id="model-select" title="Active model — click to switch"></select>
-</div>
-
-<div id="sessions" class="hidden">
-  <div class="settings-card">
-    <div class="settings-head">
-      <h2>Chats</h2>
-      <button id="sessions-close">✕</button>
+    <h3>Model</h3>
+    <div class="row">
+      <label>Active model</label>
+      <span id="active-model" class="hint"></span>
     </div>
-    <p class="hint">Recent conversations, grouped by folder. Click one to
-    continue it — pi runs that session in its own folder.</p>
-    <div class="row" style="margin:8px 0">
-      <label>New chat in</label>
-      <button id="pick-folder">Choose folder…</button>
+    <p class="hint" id="model-note"></p>
+    <div class="row" style="margin-top:10px">
+      <label>Custom models</label>
+      <button id="edit-models">Edit models.json</button>
+      <button id="models-reload">Reload list</button>
     </div>
-    <div id="session-list"></div>
+    <p class="hint">Edits open in your default JSON editor; use Reload
+    list afterwards (a Pi restart is needed for brand-new providers).</p>
   </div>
 </div>
 

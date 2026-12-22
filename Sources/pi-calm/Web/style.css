@@ -19,7 +19,11 @@ html, body {
   font: 14px/1.55 -apple-system, "SF Pro Text", system-ui, sans-serif;
 }
 
-body { display: flex; flex-direction: column; }
+body {
+  display: flex; flex-direction: column;
+  /* room for the collapsed left rail; the expanded panel overlays */
+  padding-left: 52px;
+}
 
 #topbar {
   position: fixed; top: 8px; right: 12px; z-index: 10;
@@ -27,7 +31,7 @@ body { display: flex; flex-direction: column; }
 }
 #topbar button {
   background: transparent; border: none; color: var(--text-dim);
-  font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
+  font-size: 24px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
 }
 #topbar button:hover { color: var(--text); background: var(--panel); }
 /* The model select doubles as the topbar label: looks like text until clicked. */
@@ -156,12 +160,63 @@ body { display: flex; flex-direction: column; }
 #composer button:disabled { opacity: 0.4; cursor: default; }
 
 /* Settings panel */
-#settings, #sessions {
+#settings {
   position: fixed; inset: 0; z-index: 20;
   background: rgba(0,0,0,0.45);
   display: flex; align-items: center; justify-content: center;
 }
-#settings.hidden, #sessions.hidden { display: none; }
+#settings.hidden { display: none; }
+
+/* Left rail: New session + Sessions on top, Settings at the bottom.
+   Expands into the sessions panel; a chosen session adds its details. */
+#sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; z-index: 15;
+  width: 52px; display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 6px; background: var(--bg);
+  border-right: 1px solid var(--panel);
+  transition: width 0.15s ease;
+  overflow: hidden;
+}
+#sidebar.expanded { width: 300px; }
+#sidebar .side-top, #sidebar .side-bottom {
+  display: flex; flex-direction: column; gap: 6px; align-items: center;
+}
+#sidebar .side-bottom { margin-top: auto; }
+#sidebar button {
+  background: transparent; border: none; color: var(--text-dim);
+  /* 50% larger than the old 16px topbar icons */
+  font-size: 24px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
+  line-height: 1;
+}
+#sidebar button:hover { color: var(--text); background: var(--panel); }
+#sidebar #sessions-open.active { color: var(--accent); }
+#pick-folder-row, #session-detail, #session-list { display: none; }
+#sidebar.expanded #pick-folder-row { display: block; }
+#sidebar.expanded #session-detail:not(.hidden) { display: block; }
+#sidebar.expanded #session-list {
+  display: block; flex: 1; overflow-y: auto; min-height: 0;
+}
+#pick-folder-row button {
+  width: 100%; background: var(--panel); color: var(--text);
+  border: 1px solid var(--input-border); border-radius: 8px;
+  padding: 6px 10px; cursor: pointer; font: inherit; font-size: 12.5px;
+}
+#session-detail {
+  background: var(--panel); border-radius: 10px; padding: 10px 12px;
+  margin: 6px 4px; font-size: 12px;
+}
+#session-detail .detail-title {
+  font-weight: 600; color: var(--text); margin-bottom: 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#session-detail .detail-row {
+  display: flex; justify-content: space-between; gap: 8px;
+  color: var(--text-dim); padding: 1px 0;
+}
+#session-detail .detail-row span:last-child {
+  color: var(--text); text-align: right;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .settings-card {
   background: var(--bg); border: 1px solid var(--panel);
   border-radius: 16px; padding: 24px 28px; width: min(560px, 90vw);

@@ -444,6 +444,7 @@ $("models-reload").addEventListener("click", () => {
 
 function renderExtensions() {
   const box = $("extensions");
+  if (!box) return;          // settings markup without the section
   box.innerHTML = "";
   for (const ext of EXTENSIONS) {
     const div = document.createElement("div");
@@ -518,8 +519,22 @@ for f in files:
     print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model]))
 PYEOF`;
 
-async function openSessions() {
-  $("sessions").classList.remove("hidden");
+function toggleSidebar() {
+  const sb = $("sidebar");
+  sb.classList.toggle("expanded");
+  $("sessions-open").classList.toggle("active",
+    sb.classList.contains("expanded"));
+  if (sb.classList.contains("expanded")) loadSessionList();
+}
+
+// Used by the autotest hook (PICALM_OPEN=sessions).
+function openSessions() {
+  const sb = $("sidebar");
+  if (!sb.classList.contains("expanded")) toggleSidebar();
+  else loadSessionList();
+}
+
+async function loadSessionList() {
   const box = $("session-list");
   box.innerHTML = '<p class="hint">Loading…</p>';
   const rec = await send({ type: "bash", command: SESSION_SCAN,
@@ -552,14 +567,43 @@ async function openSessions() {
       div.appendChild(t);
       div.appendChild(meta);
       div.title = it.cwd || it.path;
-      div.addEventListener("click", () => switchTo(it.path));
+      div.addEventListener("click", () => switchTo(it));
       box.appendChild(div);
     }
   }
 }
 
-async function switchTo(path) {
-  $("sessions").classList.add("hidden");
+// Details of the chosen session, shown in the expanded panel.
+function renderSessionDetail(it) {
+  const d = $("session-detail");
+  d.classList.remove("hidden");
+  d.innerHTML = "";
+  const title = document.createElement("div");
+  title.className = "detail-title";
+  title.textContent = it.title;
+  title.title = it.title;
+  d.appendChild(title);
+  const rows = [["folder", sessionFolder(it.cwd) || it.cwd || "—"],
+    ["messages", String(it.count)],
+    ["last active", sessionAgo(it.mtime)],
+    ["model", it.model || "—"]];
+  for (const [k, v] of rows) {
+    const row = document.createElement("div");
+    row.className = "detail-row";
+    const l = document.createElement("span");
+    l.textContent = k;
+    const r = document.createElement("span");
+    r.textContent = v;
+    r.title = v;
+    row.appendChild(l);
+    row.appendChild(r);
+    d.appendChild(row);
+  }
+}
+
+async function switchTo(it) {
+  const path = it.path;
+  renderSessionDetail(it);
   messagesEl.innerHTML = "";
   currentAssistant = null;
   busy = true;
@@ -600,8 +644,7 @@ function addUserlessAssistant(text) {
   renderAssistant();
 }
 
-$("sessions-open").addEventListener("click", openSessions);
-$("sessions-close").addEventListener("click", () => $("sessions").classList.add("hidden"));
+$("sessions-open").addEventListener("click", toggleSidebar);
 $("pick-folder").addEventListener("click", () => {
   window.picalmSend({ type: "pick_folder" });
 });
