@@ -278,7 +278,8 @@ const input = $("input");
 
 function autoGrow() {
   input.style.height = "auto";
-  input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  // No px cap here — CSS max-height (40vh) caps it and only then scrolls.
+  input.style.height = input.scrollHeight + "px";
 }
 
 async function submit() {
