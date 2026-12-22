@@ -499,7 +499,7 @@ function renderExtensions() {
       const v = extInfo.versions[ext.src];
       mkBtn(row, v ? "Installed v" + v : "Installed", "done");
       if (extUpdates[ext.src]) {
-        mkBtn(row, "Update → v" + extUpdates[ext.src], "", () => installExtension(ext, true));
+        mkBtn(row, "↑ v" + extUpdates[ext.src], "", () => installExtension(ext, true));
       }
       mkBtn(row, "Remove", "", () => removeExtension(ext.src, false));
     } else {
@@ -571,6 +571,7 @@ async function installExtension(ext, isUpdate) {
 
 // Packages go through `pi remove`; directory extensions are deleted on disk.
 async function removeExtension(src, isDir) {
+  if (!confirm("Remove " + src + "?")) return;
   const cmd = isDir
     ? "rm -rf \"$HOME/.pi/agent/extensions/" + src + "\""
     : "pi remove " + src;
@@ -639,7 +640,7 @@ function setSideMode(mode) {
   $("ext-open").classList.toggle("active", !wasOpen && mode === "ext");
   if (wasOpen) return;
   if (mode === "sessions") loadSessionList();
-  else renderExtensions();
+  else { renderExtensions(); checkExtensionUpdates(); }
 }
 
 // Used by the autotest hook (PICALM_OPEN=sessions).

@@ -193,12 +193,14 @@ body {
 }
 #sidebar button:hover { color: var(--text); background: var(--bg); }
 #sidebar #sessions-open.active, #sidebar #ext-open.active { color: var(--accent); }
-#sidebar .side-top button {
+#sidebar .side-top button, #sidebar .side-bottom button {
   display: flex; align-items: center; gap: 8px; width: 100%;
   justify-content: center;
 }
 #sidebar .side-label { display: none; font-size: 12px; }
-#sidebar.expanded .side-top button { justify-content: flex-start; }
+#sidebar.expanded .side-top button, #sidebar.expanded .side-bottom button {
+  justify-content: flex-start;
+}
 #sidebar.expanded .side-label { display: inline; }
 #pick-folder-row, #session-detail, #session-list, #ext-list { display: none; }
 #sidebar.expanded[data-mode="sessions"] #pick-folder-row { display: block; }

@@ -68,6 +68,23 @@ public final class PiProcess {
                 }
             }
         }
+        // Real installed versions win over the changelog fallback: read the
+        // package.json of whatever is on disk (npm/ or git/ trees).
+        for src in packages {
+            let dir: URL
+            if src.hasPrefix("npm:") {
+                dir = agentDirURL.appendingPathComponent(
+                    "npm/node_modules/" + src.dropFirst(4))
+            } else if src.hasPrefix("git:") {
+                dir = agentDirURL.appendingPathComponent("git/" + src.dropFirst(4))
+            } else { continue }
+            let pj = dir.appendingPathComponent("package.json")
+            if let d = try? Data(contentsOf: pj),
+               let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+               let v = o["version"] as? String {
+                versions[src] = v
+            }
+        }
         var dirs: [String] = []
         let ext = agentDirURL.appendingPathComponent("extensions")
         if let items = try? FileManager.default.contentsOfDirectory(atPath: ext.path) {
