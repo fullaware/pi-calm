@@ -105,10 +105,49 @@ public final class PiProcess {
             }
             obj["versions"] = versions
             obj["updates"] = updates
+            // A real API call, not `auth status` (which reports token_valid
+            // even when the refresh token is dead): this is how the user
+            // finds out the stored token expired.
+            let prof = gwsRun([
+                "gmail", "users", "getProfile",
+                "--params", "{\"userId\":\"me\"}",
+            ])
+            let all = prof.out + prof.err
+            // gws prints a keyring notice on stderr; the JSON starts at the
+            // first brace.
+            let jsonPart = prof.out
+            let slice = jsonPart.range(of: "{").map { String(jsonPart[$0.lowerBound...]) } ?? ""
+            if prof.ok,
+              let o = (try? JSONSerialization.jsonObject(
+                with: Data(slice.utf8))) as? [String: Any],
+              let email = o["emailAddress"] as? String {
+                obj["token"] = ["state": "ok", "email": email]
+            } else if all.contains("invalid_grant") || all.contains("401") {
+                obj["token"] = ["state": "expired"]
+            } else {
+                obj["token"] = ["state": "error"]
+            }
         }
         guard let raw = try? JSONSerialization.data(withJSONObject: obj)
         else { return "{}" }
         return String(data: raw, encoding: .utf8) ?? "{}"
+    }
+
+    private func gwsRun(_ args: [String]) -> (out: String, err: String, ok: Bool) {
+        let bin = ["/opt/homebrew/bin/gws", "/usr/local/bin/gws"].first {
+            FileManager.default.isExecutableFile(atPath: $0)
+        } ?? "gws"
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: bin)
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = pipe
+        guard (try? p.run()) != nil else { return ("", "", false) }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        let s = String(data: data, encoding: .utf8) ?? ""
+        return (s, "", p.terminationStatus == 0)
     }
 
     private func brewRun(_ args: [String]) -> String {

@@ -381,9 +381,14 @@ const GWS_WHY = {
 function renderGoogle() {
   const el = $("gws-status");
   if (!el) return;
-  el.textContent = gwsInfo.exists
-    ? "Signed in — credentials at " + gwsInfo.authFile
-    : "Not signed in yet — run Config on gcloud-cli, then sign in below.";
+  el.textContent = (gwsInfo.token || {}).state === "ok"
+    ? "Signed in as " + gwsInfo.token.email
+      + " — credentials at " + gwsInfo.authFile
+    : (gwsInfo.token || {}).state === "expired"
+      ? "Token expired or revoked — re-authorise with the button below."
+      : gwsInfo.exists
+        ? "Signed in — credentials at " + gwsInfo.authFile
+        : "Not signed in yet — run Config on gcloud-cli, then sign in below.";
   const v = gwsInfo.versions || {};
   const updates = gwsInfo.updates || [];
   const outdated = (t) => updates.some((u) => u.startsWith(t));
