@@ -106,7 +106,11 @@ public final class PiProcess {
                 seen.insert(name)
                 list.append(["name": name, "desc": desc,
                              "path": sk.path, "manual": manual,
-                             "tokens": text.count / 4])
+                             "tokens": text.count / 4,
+                             // pi advertises name+description+path for every
+                             // discovered skill, even disable-model-invocation
+                             // ones — this is the always-on cost.
+                             "front": (name.count + desc.count) / 4])
             }
         }
         guard let raw = try? JSONSerialization.data(

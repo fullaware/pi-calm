@@ -249,9 +249,11 @@ function renderSkills() {
   // The count + legend scrolls with the list, as its first entry.
   const note = document.createElement("p");
   note.className = "hint";
+  const listed = list.reduce((n, s) => n + (s.front || 0), 0);
   note.textContent = list.length
-    ? list.length + " skills — Manual = /skill:name, "
-      + "Auto-load = Pi invokes on a matching task."
+    ? list.length + " skills — ≈" + listed + " tok of every system prompt "
+      + "for the listings; a skill's full text loads only when invoked. "
+      + "Manual = /skill:name, Auto-load = Pi invokes on a matching task."
     : "No skills discovered yet.";
   box.appendChild(note);
   // Built-in editor: one skill's SKILL.md in a textarea with Save/Cancel.
@@ -306,7 +308,8 @@ function renderSkills() {
     if (s.tokens) {
       const tv = document.createElement("span");
       tv.className = "gws-ver skill-tok";
-      tv.textContent = "  ≈ " + s.tokens + " tok";
+      tv.textContent = "  ≈ " + (s.front || 0) + " tok listed · "
+        + s.tokens + " tok when loaded";
       name.appendChild(tv);
     }
     const why = document.createElement("div");
