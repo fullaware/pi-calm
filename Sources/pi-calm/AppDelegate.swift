@@ -218,6 +218,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Push the model list whenever it arrives (pi may answer after load).
         postToWeb("models", pi.modelsJSON)
         postToWeb("extensions", pi.extensionsInfoJSON())
+        // Version stamp for the Help modal.
+        var ver = Bundle.main.object(
+          forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        if let build = Bundle.main.object(
+          forInfoDictionaryKey: "CFBundleVersion") as? String,
+          !build.isEmpty, build != "1" {
+          ver += " (" + build + ")"
+        }
+        postToWeb("version", "\"" + ver + "\"")
     }
 
     func setFontScale(_ pct: Int?) {

@@ -161,12 +161,12 @@ body {
 #composer button:disabled { opacity: 0.4; cursor: default; }
 
 /* Settings panel */
-#settings {
+#settings, #help {
   position: fixed; inset: 0; z-index: 20;
   background: rgba(0,0,0,0.45);
   display: flex; align-items: center; justify-content: center;
 }
-#settings.hidden { display: none; }
+#settings.hidden, #help.hidden { display: none; }
 
 /* Left rail: New session + Sessions on top, Settings at the bottom.
    Expands into the sessions panel; a chosen session adds its details. */
@@ -339,3 +339,15 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--tool-line); background-clip: padding-box;
 }
+
+/* Help modal: clickable starter questions + FAQ. */
+.q-chip {
+  display: block; width: 100%; text-align: left;
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--tool-line); border-radius: 8px;
+  padding: 8px 12px; margin: 6px 0; cursor: pointer;
+  font: inherit; font-size: 13px;
+}
+.q-chip:hover { border-color: var(--accent); color: var(--accent); }
+.faq-q { font-weight: 600; margin: 12px 0 2px; }
+.faq-a { color: var(--text-dim); margin: 0 0 6px; font-size: 13px; }

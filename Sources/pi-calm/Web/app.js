@@ -54,6 +54,7 @@ window.picalm = {
       window.picalmSend({ type: "js_error", message: "extensions: " + (e.stack || e) });
     }
   },
+  version(v) { appVersion = v; },
   fontsize(pct) {
     const n = Math.max(80, Math.min(150, Number(pct) || 100));
     document.body.style.zoom = String(n / 100);
@@ -290,8 +291,8 @@ function autoGrow() {
   input.style.height = input.scrollHeight + "px";
 }
 
-async function submit() {
-  const text = input.value.trim();
+async function submit(preset) {
+  const text = (preset ?? input.value).trim();
   if (!text || busy) return;
   input.value = "";
   autoGrow();
@@ -343,6 +344,56 @@ function openSettings() {
   renderColorGrid();
 }
 function closeSettings() { $("settings").classList.add("hidden"); }
+
+// Help: starter questions (click to ask Pi) + a small FAQ + version.
+const HELP_QUESTIONS = [
+  "What can you do?",
+  "What is a session?",
+  "What is a session folder?",
+];
+const HELP_FAQ = [
+  ["What is a session?",
+    "One conversation with Pi. Everything you and Pi say is saved as a "
+    + "session; ☰ reopens any of them later."],
+  ["What is a session folder?",
+    "The working directory Pi runs in. The ☰ panel groups chats by folder; "
+    + "“Choose folder…” starts a new chat in another one."],
+  ["How do I change the look, model or extensions?",
+    "Settings (⚙): theme, the 12 colour slots, text size, extensions "
+    + "and the model switcher all live there."],
+];
+let appVersion = "";
+
+function openHelp() {
+  const q = $("help-questions");
+  q.innerHTML = "";
+  for (const text of HELP_QUESTIONS) {
+    const b = document.createElement("button");
+    b.className = "q-chip";
+    b.textContent = text;
+    b.addEventListener("click", () => { closeHelp(); submit(text); });
+    q.appendChild(b);
+  }
+  const f = $("help-faq");
+  f.innerHTML = "";
+  for (const [question, answer] of HELP_FAQ) {
+    const h = document.createElement("div");
+    h.className = "faq-q";
+    h.textContent = question;
+    const a = document.createElement("div");
+    a.className = "faq-a";
+    a.textContent = answer;
+    f.appendChild(h);
+    f.appendChild(a);
+  }
+  $("help-version").textContent = appVersion
+    ? "PiCalm " + appVersion : "";
+  $("help").classList.remove("hidden");
+}
+function closeHelp() { $("help").classList.add("hidden"); }
+
+$("help-open").addEventListener("click", openHelp);
+$("help-close").addEventListener("click", closeHelp);
 
 $("settings-open").addEventListener("click", openSettings);
 $("settings-close").addEventListener("click", closeSettings);
