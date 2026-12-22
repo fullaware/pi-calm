@@ -347,18 +347,18 @@ function closeSettings() { $("settings").classList.add("hidden"); }
 
 // Help: starter questions (click to ask Pi) + a small FAQ + version.
 const HELP_QUESTIONS = [
-  "What can you do?",
-  "What is a session?",
-  "What is a session folder?",
+  "What can you do in pi-calm?",
+  "What is a session in pi-calm?",
+  "What is a session folder in pi-calm?",
 ];
 const HELP_FAQ = [
-  ["What is a session?",
+  ["What is a session in pi-calm?",
     "One conversation with Pi. Everything you and Pi say is saved as a "
     + "session; ☰ reopens any of them later."],
-  ["What is a session folder?",
+  ["What is a session folder in pi-calm?",
     "The working directory Pi runs in. The ☰ panel groups chats by folder; "
     + "“Choose folder…” starts a new chat in another one."],
-  ["How do I change the look, model or extensions?",
+  ["How do I change the look, model or extensions in pi-calm?",
     "Settings (⚙): theme, the 12 colour slots, text size, extensions "
     + "and the model switcher all live there."],
 ];

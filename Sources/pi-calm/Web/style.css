@@ -237,6 +237,7 @@ body {
 }
 .settings-head { display: flex; justify-content: space-between; align-items: center; }
 .settings-head h2 { margin: 0; }
+.head-title { display: flex; align-items: baseline; gap: 8px; }
 .settings-head button {
   background: none; border: none; color: var(--text-dim);
   font-size: 16px; cursor: pointer;
