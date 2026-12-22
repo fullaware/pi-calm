@@ -520,6 +520,14 @@ function openHelp() {
 }
 function closeHelp() { $("help").classList.add("hidden"); }
 
+// Clicking the dimmed backdrop (not the card) closes the modal.
+for (const [overlay, close] of [["settings", closeSettings],
+                                ["help", closeHelp]]) {
+  $(overlay).addEventListener("click", (e) => {
+    if (e.target === $(overlay)) close();
+  });
+}
+
 $("help-open").addEventListener("click", openHelp);
 $("help-close").addEventListener("click", closeHelp);
 
