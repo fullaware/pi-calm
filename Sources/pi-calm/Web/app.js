@@ -301,11 +301,11 @@ function renderSkills() {
     row.className = "gws-item";
     const text = document.createElement("div");
     const name = document.createElement("div");
-    name.className = "ext-name";
+    name.className = "ext-name skill-name";
     name.textContent = s.name;
     if (s.tokens) {
       const tv = document.createElement("span");
-      tv.className = "gws-ver";
+      tv.className = "gws-ver skill-tok";
       tv.textContent = "  ≈ " + s.tokens + " tok";
       name.appendChild(tv);
     }

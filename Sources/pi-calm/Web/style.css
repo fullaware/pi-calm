@@ -367,6 +367,9 @@ button { font: inherit; }
 .gws-item > div:first-child { flex: 1 1 140px; min-width: 0; }
 .gws-item button { flex: 0 0 auto; }
 .del-icon { display: flex; align-items: center; padding: 6px 9px; }
+/* Skills rows: name and token estimate stand out in the theme's amber. */
+.skill-name { color: var(--hl-attr); font-weight: 700; }
+.skill-tok { color: var(--hl-attr); font-weight: 700; }
 .skill-editor .skill-ta {
   width: 100%; min-height: 55vh; margin: 8px 0;
   background: transparent; color: transparent;
