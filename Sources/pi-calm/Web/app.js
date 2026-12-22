@@ -785,7 +785,7 @@ import json, os, glob
 files = sorted(glob.glob(os.path.expanduser("~/.pi/agent/sessions/**/*.jsonl"),
                          recursive=True), key=os.path.getmtime, reverse=True)[:20]
 for f in files:
-    cwd, first, n, model = "", "", 0, "", prov = ""
+    cwd, first, n, model, prov = "", "", 0, "", ""
     try:
         with open(f) as fh:
             for line in fh:
