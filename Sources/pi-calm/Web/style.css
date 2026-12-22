@@ -205,13 +205,14 @@ body {
 #sidebar.expanded[data-mode="sessions"] #session-detail:not(.hidden) { display: block; }
 #sidebar.expanded[data-mode="sessions"] #session-list {
   display: block; flex: 1; overflow-y: auto; min-height: 0;
-  /* full-bleed: row boxes span the panel edge to edge; the scrollbar lands
-     in the rows' own right padding, text keeps a 14px inset. */
-  margin: 0 -6px; padding: 0;
+  /* full-bleed box, content inset 8px like the detail card so hover rings
+     and headers never touch the window edge; scrollbar rides in the rows'
+     own right padding. */
+  margin: 0 -6px; padding: 0 0 0 8px;
 }
 #sidebar.expanded[data-mode="ext"] #ext-list {
   display: block; flex: 1; overflow-y: auto; min-height: 0;
-  margin: 0 -6px; padding: 0;
+  margin: 0 -6px; padding: 0 0 0 8px;
 }
 #pick-folder-row button {
   width: 100%; background: var(--panel); color: var(--text);
