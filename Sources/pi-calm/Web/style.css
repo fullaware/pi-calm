@@ -243,8 +243,9 @@ body { display: flex; flex-direction: column; }
 }
 #cwd-label {
   color: var(--text-dim); font-size: 12px; margin-right: 10px;
-  align-self: center;
+  align-self: center; cursor: pointer; border-radius: 6px; padding: 4px 6px;
 }
+#cwd-label:hover { color: var(--text); background: var(--panel); }
 #pick-folder {
   background: var(--panel); color: var(--text); border: 1px solid var(--input-border);
   border-radius: 8px; padding: 6px 16px; cursor: pointer; font: inherit;

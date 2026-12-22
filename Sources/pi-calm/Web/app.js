@@ -605,6 +605,9 @@ $("sessions-close").addEventListener("click", () => $("sessions").classList.add(
 $("pick-folder").addEventListener("click", () => {
   window.picalmSend({ type: "pick_folder" });
 });
+$("cwd-label").addEventListener("click", () => {
+  window.picalmSend({ type: "pick_folder" });
+});
 $("new-chat").addEventListener("click", async () => {
   messagesEl.innerHTML = "";
   currentAssistant = null;
