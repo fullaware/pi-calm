@@ -83,6 +83,7 @@ public final class PiProcess {
                                              encoding: .utf8) else { continue }
                 var name = item.lastPathComponent
                 var desc = ""
+                var manual = false
                 var inFront = false
                 for line in text.split(separator: "\n").prefix(60) {
                     let t = String(line)
@@ -96,12 +97,15 @@ public final class PiProcess {
                         name = cleanFront(t.dropFirst(5))
                     } else if t.hasPrefix("description:") {
                         desc = cleanFront(t.dropFirst(12))
+                    } else if t.hasPrefix("disable-model-invocation:") {
+                        manual = cleanFront(t.dropFirst(24))
+                            == "true"
                     }
                 }
                 if seen.contains(name) { continue }
                 seen.insert(name)
                 list.append(["name": name, "desc": desc,
-                             "path": sk.path])
+                             "path": sk.path, "manual": manual])
             }
         }
         guard let raw = try? JSONSerialization.data(

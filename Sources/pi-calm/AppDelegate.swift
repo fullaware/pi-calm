@@ -254,6 +254,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Restart pi in its current folder and push the folder (the panel then
+    /// replays the session). Used after install and skill edits.
+    func restartPi() {
+        pi.restart(in: pi.cwdURL)
+        postToWeb("folder", jsString(pi.cwdURL.path))
+        postToWeb("skills", pi.skillsInfoJSON())
+    }
+
     func applyTheme() {
         let js = """
         var t = \(theme.json);
@@ -386,9 +394,46 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "restart_pi":
                 // pi appeared after install: bring it up in the current folder
                 // and let the folder push replay that session.
-                guard let d = delegate else { return }
-                d.pi.restart(in: d.pi.cwdURL)
-                d.postToWeb("folder", jsString(d.pi.cwdURL.path))
+                delegate?.restartPi()
+                return
+            case "set_skill_mode":
+                // Auto-load (model invokes) vs manual (/skill:name only):
+                // flip disable-model-invocation in the SKILL.md frontmatter.
+                if let p = body["path"] as? String,
+                   let auto = body["auto"] as? Bool {
+                    let url = URL(fileURLWithPath:
+                        (p as NSString).expandingTildeInPath)
+                    if var text = try? String(contentsOf: url,
+                                              encoding: .utf8) {
+                        let want = "disable-model-invocation: "
+                            + (auto ? "false" : "true")
+                        var lines = text.split(separator: "\n",
+                                               omittingEmptySubsequences: false)
+                            .map(String.init)
+                        if lines.contains(where: { $0.hasPrefix("disable-model-invocation:") }) {
+                            lines = lines.map { $0.hasPrefix("disable-model-invocation:")
+                                ? want : $0 }
+                        } else if let close = lines.firstIndex(of: "---")
+                            .flatMap({ lines[$0...].dropFirst()
+                                .firstIndex(of: "---") }) {
+                            lines.insert(want, at: close)
+                        }
+                        try? lines.joined(separator: "\n")
+                            .write(to: url, atomically: true,
+                                   encoding: .utf8)
+                    }
+                }
+                delegate?.restartPi()
+                return
+            case "delete_skill":
+                // The skill's directory goes; pi rescans at restart.
+                if let p = body["path"] as? String {
+                    let dir = URL(fileURLWithPath:
+                        (p as NSString).expandingTildeInPath)
+                        .deletingLastPathComponent()
+                    try? FileManager.default.removeItem(at: dir)
+                }
+                delegate?.restartPi()
                 return
             case "open_doc":
                 // Read a .md / .html asset so the side panel can show it.

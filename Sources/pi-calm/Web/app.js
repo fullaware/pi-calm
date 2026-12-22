@@ -225,7 +225,9 @@ function renderAssistant() {
   scrollDown();
 }
 
-// Skills: discovered SKILL.md directories, with an Open button per skill.
+// Skills: full-width management page (rail § icon). Manual = invoked with
+// /skill:name; Auto-load = Pi invokes when a task matches. Edits and deletes
+// restart Pi so the new skill set takes effect.
 let skillsInfo = { skills: [] };
 
 function renderSkills() {
@@ -234,9 +236,7 @@ function renderSkills() {
   box.innerHTML = "";
   const list = skillsInfo.skills || [];
   $("skills-note").textContent = list.length
-    ? list.length + " skills discovered from ~/.agents/skills and "
-      + "~/.pi/agent/skills. Pi loads a skill's instructions when a task "
-      + "matches; Open shows its SKILL.md."
+    ? list.length + " skills — Manual = /skill:name, Auto-load = Pi invokes on a matching task."
     : "No skills discovered yet.";
   for (const s of list) {
     const row = document.createElement("div");
@@ -251,11 +251,34 @@ function renderSkills() {
     text.appendChild(name);
     text.appendChild(why);
     row.appendChild(text);
+    mkBtn(row, s.manual ? "Manual" : "Auto-load", "", () => {
+      window.picalmSend({ type: "set_skill_mode",
+        path: s.path, auto: !s.manual });
+    });
     mkBtn(row, "Open", "", () =>
       window.picalmSend({ type: "open_skill", path: s.path }));
+    mkBtn(row, "Remove", "", () => {
+      if (confirm("Delete skill " + s.name + "?")) {
+        window.picalmSend({ type: "delete_skill", path: s.path });
+      }
+    });
     box.appendChild(row);
   }
 }
+
+$("skills-open").addEventListener("click", () => {
+  document.body.classList.add("skills-open");
+  $("skills-page").classList.remove("hidden");
+  $("skills-open").classList.add("active");
+  window.picalmSend({ type: "request_skills" });
+});
+$("skills-close").addEventListener("click", () => {
+  document.body.classList.remove("skills-open");
+  $("skills-page").classList.add("hidden");
+  $("skills-open").classList.remove("active");
+});
+$("skills-reload").addEventListener("click", () =>
+  window.picalmSend({ type: "restart_pi" }));
 
 // ---------------------------------------------------------------- doc panel
 // .md / .html assets render on the right with the chat compressed; chips in
@@ -472,9 +495,7 @@ function openSettings() {
   renderColorGrid();
   renderGoogle();
   renderPi();
-  renderSkills();
   window.picalmSend({ type: "request_gws" });   // fresh versions/updates
-  window.picalmSend({ type: "request_skills" });
 }
 
 // The harness itself: version + ✓ when installed, official installer when not.

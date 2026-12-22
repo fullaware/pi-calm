@@ -12,6 +12,7 @@
     <button id="new-chat" title="New session">✚<span class="side-label">New session</span></button>
     <button id="sessions-open" title="Sessions">☰<span class="side-label">Sessions</span></button>
     <button id="ext-open" title="Extensions">⚒<span class="side-label">Extensions</span></button>
+    <button id="skills-open" title="Skills">§<span class="side-label">Skills</span></button>
   </div>
   <div id="pick-folder-row">
     <button id="pick-folder" title="Continue the last chat in another folder">Choose folder…</button>
@@ -82,10 +83,6 @@
     <h3>Pi</h3>
     <div id="pi-items"></div>
 
-    <h3>Skills</h3>
-    <p class="hint" id="skills-note"></p>
-    <div id="skills-items"></div>
-
     <h3>Model</h3>
     <div class="row">
       <label>Active model</label>
@@ -148,6 +145,16 @@
     <button id="doc-close" title="Close">✕</button>
   </div>
   <div id="doc-body"></div>
+</div>
+
+<div id="skills-page" class="hidden">
+  <div id="skills-head">
+    <h2>Skills</h2>
+    <span class="hint" id="skills-note"></span>
+    <button id="skills-reload" title="Restart Pi now">Reload Pi</button>
+    <button id="skills-close" title="Close">✕</button>
+  </div>
+  <div id="skills-items"></div>
 </div>
 
 <script src="core.js"></script>
