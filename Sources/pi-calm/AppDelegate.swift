@@ -73,10 +73,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Repro hook: PICALM_RESTART=n relaunches pi n times (folder-picker path).
         let restarts = Int(ProcessInfo.processInfo.environment["PICALM_RESTART"] ?? "0") ?? 0
-        for i in 1...max(restarts, 0) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(4 * i)) { [weak self] in
-                guard let self else { return }
-                self.pi.restart(in: self.pi.cwdURL)
+        if restarts > 0 {
+            for i in 1...restarts {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(4 * i)) { [weak self] in
+                    guard let self else { return }
+                    self.pi.restart(in: self.pi.cwdURL)
+                }
             }
         }
 
