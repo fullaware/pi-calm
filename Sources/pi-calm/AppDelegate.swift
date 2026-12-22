@@ -319,6 +319,7 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         if let url = navigationAction.request.url,
            navigationAction.navigationType == .linkActivated,
            url.scheme == "http" || url.scheme == "https" {
+            debugLog("open-ext \(url.absoluteString)")
             NSWorkspace.shared.open(url)
             decisionHandler(.cancel)
             return
@@ -377,6 +378,22 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 guard let d = delegate else { return }
                 d.pi.restart(in: d.pi.cwdURL)
                 d.postToWeb("folder", jsString(d.pi.cwdURL.path))
+                return
+            case "open_doc":
+                // Read a .md / .html asset so the side panel can show it.
+                if let path = body["path"] as? String {
+                    let url = URL(fileURLWithPath:
+                        (path as NSString).expandingTildeInPath)
+                    if let data = try? Data(contentsOf: url),
+                       let content = String(data: data, encoding: .utf8),
+                       let raw = try? JSONSerialization.data(withJSONObject: [
+                         "path": path, "name": url.lastPathComponent,
+                         "content": content,
+                       ]),
+                       let json = String(data: raw, encoding: .utf8) {
+                        delegate?.postToWeb("doc", json)
+                    }
+                }
                 return
             case "open_models_file":
                 delegate?.openModelsFile()

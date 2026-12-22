@@ -55,6 +55,15 @@ window.picalm = {
     }
   },
   version(v) { appVersion = v; },
+  doc(json) {
+    try {
+      const d = typeof json === "string" ? JSON.parse(json) : json;
+      setDoc({ kind: /\.html?$/i.test(d.path || "") ? "html" : "md",
+        content: d.content, name: d.name, path: d.path });
+    } catch (e) {
+      window.picalmSend({ type: "js_error", message: "doc: " + (e.stack || e) });
+    }
+  },
   gws(json) {
     try {
       gwsInfo = typeof json === "string" ? JSON.parse(json) : json;
@@ -143,9 +152,15 @@ function handle(rec) {
     case "tool_execution_start":
       ensureAssistant();
       addToolLine(rec.toolName, summarizeToolArgs(rec.toolName, rec.args), false);
+      lastTool = { name: rec.toolName, args: rec.args };
       break;
     case "tool_execution_end":
       markLastToolLine(rec.isError);
+      // A .md / .html asset written or edited shows in the side panel.
+      if (lastTool && (lastTool.name === "write" || lastTool.name === "edit")
+          && /\.(md|markdown|html)$/i.test(lastTool.args?.path || "")) {
+        window.picalmSend({ type: "open_doc", path: lastTool.args.path });
+      }
       break;
     case "agent_settled":
       busy = false;
@@ -187,11 +202,10 @@ function renderAssistant() {
   const a = currentAssistant;
   if (!a) return;
   const src = a.text;
-  // Full HTML documents render as a live webpage instead of markdown.
+  // Full HTML documents become chips: the asset renders in the side panel.
   if (/^\s*(<!doctype html|<html)/i.test(src)) {
-    a.el.innerHTML = '<div class="html-doc"><iframe sandbox="allow-scripts"></iframe></div>';
-    a.el.querySelector("iframe").srcdoc = src;
-    fitIframe(a.el.querySelector("iframe"));
+    a.el.innerHTML = docChip("html", src);
+    scrollDown();
     return;
   }
   const think = a.thinking
@@ -202,6 +216,66 @@ function renderAssistant() {
   a.el.innerHTML = think + markdown(src) + meta;
   scrollDown();
 }
+
+// ---------------------------------------------------------------- doc panel
+// .md / .html assets render on the right with the chat compressed; chips in
+// the chat open them. Rendered view or syntax-highlighted Code view.
+let docState = null;    // {kind: "html"|"md", content, name, path}
+let docMode = "rendered";
+let lastTool = null;
+
+function docChip(kind, content) {
+  return '<button class="doc-chip" data-kind="' + kind
+    + '" data-enc="' + encodeURIComponent(content)
+    + '">View ' + (kind === "html" ? "page" : "document")
+    + ' in panel →</button>';
+}
+
+function setDoc(state) {
+  docState = state;
+  docMode = "rendered";
+  $("doc-name").textContent = state.name || state.path || "document";
+  $("doc").classList.remove("hidden");
+  renderDoc();
+}
+
+function renderDoc() {
+  const body = $("doc-body");
+  $("doc-rendered").classList.toggle("on", docMode === "rendered");
+  $("doc-code").classList.toggle("on", docMode === "code");
+  if (!docState) { body.innerHTML = ""; return; }
+  if (docMode === "code") {
+    body.innerHTML = '<pre class="doc-code"><code>'
+      + highlight(docState.content, docState.kind) + "</code></pre>";
+    return;
+  }
+  if (docState.kind === "html") {
+    body.innerHTML = '<div class="doc-frame"><iframe sandbox="'
+      + 'allow-scripts allow-same-origin"></iframe></div>';
+    body.querySelector("iframe").srcdoc = docState.content;
+  } else {
+    body.innerHTML = '<div class="msg assistant doc-md">'
+      + markdown(docState.content) + "</div>";
+  }
+}
+
+$("doc-rendered").addEventListener("click", () => {
+  docMode = "rendered"; renderDoc();
+});
+$("doc-code").addEventListener("click", () => {
+  docMode = "code"; renderDoc();
+});
+$("doc-close").addEventListener("click", () => {
+  docState = null; $("doc").classList.add("hidden");
+});
+
+// Chips inside chat messages open their asset in the panel.
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest(".doc-chip");
+  if (!chip) return;
+  setDoc({ kind: chip.dataset.kind,
+    content: decodeURIComponent(chip.dataset.enc), name: null });
+});
 
 function touchDelta() {
   const now = Date.now();

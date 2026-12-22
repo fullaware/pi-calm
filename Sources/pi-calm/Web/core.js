@@ -25,10 +25,25 @@ function markdown(src) {
   while (i < lines.length) {
     const line = lines[i];
     if (/^```/.test(line)) {                       // fenced code
+      const info = (line.match(/^```(\w*)/) || [])[1] || "";
       const buf = [];
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       i++;
+      const first = buf.find((l) => l.trim()) || "";
+      // Whole documents become chips: the asset renders in the side panel,
+      // not as a wall of code in the chat.
+      const kind = /^(html|md|markdown)$/i.test(info)
+        ? (/^(html)$/i.test(info) ? "html" : "md")
+        : /^&lt;!(doctype )?html/i.test(first) ? "html"
+        : /^#/.test(first) ? "md" : "";
+      if (kind) {
+        out.push('<button class="doc-chip" data-kind="' + kind
+          + '" data-enc="' + encodeURIComponent(buf.join("\n"))
+          + '">View ' + (kind === "html" ? "page" : "document")
+          + ' in panel →</button>');
+        continue;
+      }
       out.push("<pre><code>" + buf.join("\n") + "</code></pre>");
       continue;
     }
@@ -68,6 +83,27 @@ function markdown(src) {
     i++;
   }
   return out.join("");
+}
+
+// Rough syntax highlighting for the Code view of the doc panel.
+function highlight(code, lang) {
+  let s = esc(code).replace(/"/g, "&quot;");
+  if (lang === "html") {
+    s = s.replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="hl-c">$1</span>');
+    s = s.replace(/(&lt;\/?)([a-z][\w-]*)/gi, '$1<span class="hl-t">$2</span>');
+    s = s.replace(/\s([a-z-]+)=(&quot;[^&]*?&quot;)/gi,
+      ' <span class="hl-a">$1</span>=<span class="hl-s">$2</span>');
+  } else if (lang === "md") {
+    s = s.replace(/^(#{1,6} .*)$/gm, '<span class="hl-h">$1</span>');
+    s = s.replace(/^(```.*)$/gm, '<span class="hl-c">$1</span>');
+    s = s.replace(/(\*\*[^*]+\*\*)/g, '<span class="hl-k">$1</span>');
+    s = s.replace(/^(\|.*\|)$/gm, '<span class="hl-a">$1</span>');
+  }
+  s = s.replace(/(&quot;[^&]*?&quot;|'[^'\n]*?')/g,
+    '<span class="hl-s">$1</span>');
+  s = s.replace(/\b(let|const|var|function|return|if|else|for|while|new)\b/g,
+    '<span class="hl-k">$1</span>');
+  return s;
 }
 
 function textOf(content) {
@@ -196,7 +232,7 @@ function groupByFolder(items) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    esc, inline, markdown, textOf, collectText, summarizeToolArgs,
+    esc, inline, markdown, highlight, textOf, collectText, summarizeToolArgs,
     groupModelsByProvider, byModelName, modelOptionLabel, modelNote,
     activeModelLine, parseSessionLine, sessionFolder, sessionAgo,
     stripAnsi, fmtTokens, groupByFolder, cssVarName,

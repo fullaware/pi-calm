@@ -176,3 +176,11 @@ test("sessionAgo: relative time buckets", () => {
   assert.equal(core.sessionAgo(now - 30 * 86400, now),
     new Date((now - 30 * 86400) * 1000).toISOString().slice(0, 10));
 });
+test("highlight: md headings/tables and html tags get tokens", () => {
+  const h = core.highlight("# H\n\n| a | b |\n", "md");
+  assert.ok(h.includes("hl-h"), "heading token");
+  assert.ok(h.includes("hl-a"), "table token");
+  const t = core.highlight('<button id="x">Go</button>', "html");
+  assert.ok(t.includes("hl-t"), "tag token");
+  assert.ok(t.includes("hl-s"), "attr string token");
+});
