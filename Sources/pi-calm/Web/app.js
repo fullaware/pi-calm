@@ -245,6 +245,12 @@ function renderSkills() {
     const name = document.createElement("div");
     name.className = "ext-name";
     name.textContent = s.name;
+    if (s.tokens) {
+      const tv = document.createElement("span");
+      tv.className = "gws-ver";
+      tv.textContent = "  ≈ " + s.tokens + " tok";
+      name.appendChild(tv);
+    }
     const why = document.createElement("div");
     why.className = "ext-desc";
     why.textContent = s.desc || "—";

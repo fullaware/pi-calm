@@ -105,7 +105,8 @@ public final class PiProcess {
                 if seen.contains(name) { continue }
                 seen.insert(name)
                 list.append(["name": name, "desc": desc,
-                             "path": sk.path, "manual": manual])
+                             "path": sk.path, "manual": manual,
+                             "tokens": text.count / 4])
             }
         }
         guard let raw = try? JSONSerialization.data(
