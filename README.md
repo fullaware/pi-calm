@@ -1,5 +1,8 @@
 # pi-calm
 
+Built by **Qwen4-35B-A3B-Q8**, running on [pi.dev](https://pi.dev) and driven
+by this app.
+
 A minimal native macOS desktop app for [pi.dev](https://pi.dev) — the coding
 harness — wrapped in a web-like chat experience. The user almost never writes
 apps; they talk to Pi, and Pi does the work on their desktop and filesystem.
