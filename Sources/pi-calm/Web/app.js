@@ -423,7 +423,11 @@ $( "model-select").addEventListener("change", async () => {
 function setModelLabel(model) {
   if (!model) return;
   activeModelId = model.id;
-  $("model-label").textContent = model.name || model.id;
+  // The topbar select IS the label; keep it on the active model.
+  const sel = $("model-select");
+  if (sel) {
+    for (const o of sel.options) if (o.value === model.id) sel.value = model.id;
+  }
   const am = $("active-model");
   if (am) am.textContent = activeModelLine(model);
 }
