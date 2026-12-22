@@ -175,8 +175,8 @@ body {
 #sidebar {
   position: fixed; left: 0; top: 0; bottom: 0; z-index: 15;
   width: 52px; display: flex; flex-direction: column; gap: 6px;
-  padding: 10px 6px; background: var(--bg);
-  border-right: 1px solid var(--panel);
+  padding: 10px 6px; background: var(--panel);
+  border-right: 1px solid var(--input-border);
   transition: width 0.15s ease;
   overflow: hidden;
 }
@@ -191,7 +191,7 @@ body {
   font-size: 24px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
   line-height: 1;
 }
-#sidebar button:hover { color: var(--text); background: var(--panel); }
+#sidebar button:hover { color: var(--text); background: var(--bg); }
 #sidebar #sessions-open.active { color: var(--accent); }
 #pick-folder-row, #session-detail, #session-list { display: none; }
 #sidebar.expanded #pick-folder-row { display: block; }
@@ -205,7 +205,7 @@ body {
   padding: 6px 10px; cursor: pointer; font: inherit; font-size: 12.5px;
 }
 #session-detail {
-  background: var(--panel); border-radius: 10px; padding: 10px 12px;
+  background: var(--bg); border-radius: 10px; padding: 10px 12px;
   margin: 6px 4px; font-size: 12px;
 }
 #session-detail .detail-title {
@@ -283,7 +283,7 @@ body {
 
 /* Session picker */
 .session-item {
-  background: var(--panel); border-radius: 10px; padding: 10px 14px;
+  background: var(--bg); border-radius: 10px; padding: 10px 14px;
   margin: 6px 0; cursor: pointer; color: var(--text);
 }
 .session-item:hover { outline: 1px solid var(--accent); }
