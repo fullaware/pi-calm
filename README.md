@@ -1,5 +1,7 @@
 # pi-calm
 
+<p align="center"><img src="logo.svg" width="140" alt="pi-calm logo"></p>
+
 Built by **Qwen4-35B-A3B-Q8**, running on [pi.dev](https://pi.dev) and driven
 by this app.
 
@@ -149,19 +151,5 @@ webview to `PICALM_SHOT` (a path outside the repo). Other hooks:
 `PICALM_DEBUG=1` (→ `/tmp/picalm-debug.log`). Test prompts start with `TEST`
 so memory curation can drop them later.
 
-## Status
-
-| Milestone | State |
-|---|---|
-| M1 — chat shell: RPC bridge, streaming, markdown rendering | done |
-| M2 — themes (dark default + light), model switcher, extension installer | done |
-| M3 — HTML document rendering, tool-activity lines, session continuity | done |
-| M4 — session picker, new chat, fine-grained color controls | done |
-| M5 — active model display, provider-grouped picker, models.json editor | done |
-| M6 — test suites (swift test + node --test) for the core logic | done |
-| M7 — left rail, sessions panel (grouping, delete, resume-on-launch), labels | done |
-| M8 — extensions panel: versions, updates, remove, user's own extensions | done |
-| M9 — help modal, Google integration, first-launch setup modal | done |
-
-Remotes: `origin` → github.com/fullaware/pi-calm (canonical),
-`gitea` → git.apps.fullaware.com/fullaware/pi-calm (mirror).
+Release: `./scripts/release.sh` zips `dist/pi-calm.app` and publishes it as a
+GitHub release tagged with the short SHA.
