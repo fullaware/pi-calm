@@ -67,7 +67,7 @@ public final class PiProcess {
 
         out.fileHandleForReading.readabilityHandler = { [weak self] fh in
             guard let self else { return }
-            self.queue.async { self.consume(fh) }
+            self.queue.async { [weak self] in self?.consume(fh) }
         }
         err.fileHandleForReading.readabilityHandler = { fh in
             let s = fh.availableData
@@ -91,12 +91,17 @@ public final class PiProcess {
     }
 
     // Move the session to another folder: kill pi, relaunch it there.
-    // The old termination handler is cleared first so JS doesn't see pi_exit.
+    // Old handlers are detached first — a dying pipe's readabilityHandler
+    // racing the restart overflowed a refcount and aborted the app.
     public func restart(in url: URL, freshSession: Bool = true) {
         cwdURL = url
         restarting = true
-        process?.terminationHandler = nil
-        process?.terminate()
+        if let p = process {
+            p.terminationHandler = nil
+            (p.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
+            (p.standardError as? Pipe)?.fileHandleForReading.readabilityHandler = nil
+            p.terminate()
+        }
         process = nil
         stdin = nil
         buffer = Data()

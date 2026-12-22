@@ -71,6 +71,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.autorunAndShoot(autorun, evalJs, shot)
             }
         }
+        // Repro hook: PICALM_RESTART=n relaunches pi n times (folder-picker path).
+        let restarts = Int(ProcessInfo.processInfo.environment["PICALM_RESTART"] ?? "0") ?? 0
+        for i in 1...max(restarts, 0) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(4 * i)) { [weak self] in
+                guard let self else { return }
+                self.pi.restart(in: self.pi.cwdURL)
+            }
+        }
 
         if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
