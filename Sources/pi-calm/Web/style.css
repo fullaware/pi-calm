@@ -427,23 +427,23 @@ pre.doc-code {
 }
 .doc-chip:hover { border-color: var(--accent); }
 /* Syntax highlight tokens (doc panel Code view). */
-/* Syntax highlight tokens (doc panel Code view): dark-first palette, with a
-   light-theme variant keyed off the data-theme attribute. */
+/* Syntax highlight tokens (doc panel + skills editor): Catppuccin Mocha
+   for dark, Catppuccin Latte for light — the popular terminal pair. */
 :root, [data-theme="dark"] {
-  --hl-comment: #8b919c;
-  --hl-tag: var(--accent);
-  --hl-attr: #d2a8ff;
-  --hl-str: #7ee787;
-  --hl-kw: #ff7b72;
-  --hl-head: var(--accent);
+  --hl-comment: #6c7086;
+  --hl-tag: #89b4fa;
+  --hl-attr: #f9e2af;
+  --hl-str: #a6e3a1;
+  --hl-kw: #cba6f7;
+  --hl-head: #f5c2e7;
 }
 [data-theme="light"] {
-  --hl-comment: #6a737d;
-  --hl-tag: #0550ae;
-  --hl-attr: #8250df;
-  --hl-str: #116329;
-  --hl-kw: #cf222e;
-  --hl-head: #0550ae;
+  --hl-comment: #8c8fa1;
+  --hl-tag: #1e66f5;
+  --hl-attr: #df8e1d;
+  --hl-str: #40a02b;
+  --hl-kw: #8839ef;
+  --hl-head: #ea76cb;
 }
 .hl-c { color: var(--hl-comment); font-style: italic; }
 .hl-t { color: var(--hl-tag); }
