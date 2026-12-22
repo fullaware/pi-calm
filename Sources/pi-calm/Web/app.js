@@ -616,7 +616,19 @@ async function switchTo(it) {
   busy = true;
   setComposer();
   setStatus("Opening chat…");
-  const rec = await send({ type: "switch_session", sessionPath: path });
+  let rec = await send({ type: "switch_session", sessionPath: path });
+  // The session's folder may be gone (e.g. a wiped /tmp workspace). Recreate
+  // it and retry once rather than stranding the chat behind an error.
+  if (rec && rec.success === false
+      && /working directory does not exist/.test(rec.error || "")) {
+    const m = (rec.error || "").match(/does not exist: ([^\n]+)/);
+    if (m) {
+      await send({ type: "bash",
+        command: "mkdir -p " + JSON.stringify(m[1].trim()),
+        excludeFromContext: true });
+      rec = await send({ type: "switch_session", sessionPath: path });
+    }
+  }
   if (!rec || rec.success === false) {
     statusLine((rec && rec.error) || "Could not open that chat.");
     busy = false;
