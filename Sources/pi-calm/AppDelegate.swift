@@ -217,6 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         postToWeb("fontsize", String(UserDefaults.standard.integer(forKey: "fontScale")))
         // Push the model list whenever it arrives (pi may answer after load).
         postToWeb("models", pi.modelsJSON)
+        postToWeb("extensions", pi.extensionsInfoJSON())
     }
 
     func setFontScale(_ pct: Int?) {
@@ -346,6 +347,10 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "request_models":
                 delegate?.postToWeb("models", delegate?.pi.modelsJSON ?? "[]")
+                return
+            case "request_extensions":
+                delegate?.postToWeb("extensions",
+                                    delegate?.pi.extensionsInfoJSON() ?? "{}")
                 return
             case "open_models_file":
                 delegate?.openModelsFile()

@@ -46,6 +46,14 @@ window.picalm = {
     try { fillModelSelect(typeof json === "string" ? JSON.parse(json) : json); }
     catch (e) { window.picalmSend({ type: "js_error", message: "models: " + (e.stack || e) }); }
   },
+  extensions(json) {
+    try {
+      extInfo = typeof json === "string" ? JSON.parse(json) : json;
+      renderExtensions();
+    } catch (e) {
+      window.picalmSend({ type: "js_error", message: "extensions: " + (e.stack || e) });
+    }
+  },
   fontsize(pct) {
     const n = Math.max(80, Math.min(150, Number(pct) || 100));
     document.body.style.zoom = String(n / 100);
@@ -329,7 +337,6 @@ const EXTENSIONS = [
   { src: "npm:@dietrichgebert/ponytail", name: "@dietrichgebert/ponytail", desc: "Keeps Pi's answers lean — the simplest solution that works." },
 ];
 
-const installed = new Set();
 
 function openSettings() {
   $("settings").classList.remove("hidden");
@@ -452,43 +459,106 @@ $("models-reload").addEventListener("click", () => {
   window.picalmSend({ type: "get_available_models" });
 });
 
+// Installed-extension state from ~/.pi/agent (settings.json + extensions/).
+let extInfo = { packages: [], versions: {}, dirs: [] };
+let extUpdates = {};   // src -> newer version available
+
 function renderExtensions() {
   const box = $("extensions");
   if (!box) return;          // settings markup without the section
   box.innerHTML = "";
-  for (const ext of EXTENSIONS) {
+  const installedPkg = new Set(extInfo.packages);
+  const mkRow = (name, desc) => {
     const div = document.createElement("div");
     div.className = "ext-item";
-    div.innerHTML = `<div><div class="ext-name">${ext.name}</div>
-      <div class="ext-desc">${ext.desc}</div></div>`;
-    const btn = document.createElement("button");
-    if (installed.has(ext.name)) {
-      btn.textContent = "Installed";
-      btn.className = "done";
-    } else {
-      btn.textContent = "Install";
-      btn.addEventListener("click", () => installExtension(ext, btn));
+    const left = document.createElement("div");
+    const n = document.createElement("div");
+    n.className = "ext-name";
+    n.textContent = name;
+    left.appendChild(n);
+    if (desc) {
+      const d = document.createElement("div");
+      d.className = "ext-desc";
+      d.textContent = desc;
+      left.appendChild(d);
     }
-    div.appendChild(btn);
+    div.appendChild(left);
     box.appendChild(div);
+    return div;
+  };
+  const mkBtn = (row, text, cls, fn) => {
+    const btn = document.createElement("button");
+    btn.textContent = text;
+    if (cls) btn.className = cls;
+    if (fn) btn.addEventListener("click", fn);
+    row.appendChild(btn);
+    return btn;
+  };
+  for (const ext of EXTENSIONS) {
+    const row = mkRow(ext.name, ext.desc);
+    if (installedPkg.has(ext.src)) {
+      const v = extInfo.versions[ext.src];
+      mkBtn(row, v ? "Installed v" + v : "Installed", "done");
+      if (extUpdates[ext.src]) {
+        mkBtn(row, "Update → v" + extUpdates[ext.src], "", () => installExtension(ext));
+      }
+    } else {
+      mkBtn(row, "Install", "", () => installExtension(ext));
+    }
+  }
+  const check = mkBtn(box, "Check for updates", "check", checkExtensionUpdates);
+  check.id = "ext-check";
+  // Whatever else the user has installed, ours or not.
+  const others = extInfo.packages.filter((p) => !EXTENSIONS.some((e) => e.src === p));
+  if (others.length || extInfo.dirs.length) {
+    const head = document.createElement("div");
+    head.className = "session-folder";
+    head.textContent = "Your other extensions";
+    box.appendChild(head);
+    for (const p of others) {
+      const v = extInfo.versions[p];
+      mkBtn(mkRow(p, null), v ? "Installed v" + v : "Installed", "done");
+    }
+    for (const d of extInfo.dirs) {
+      mkBtn(mkRow(d, "loaded from ~/.pi/agent/extensions"), "Installed", "done");
+    }
   }
 }
 
-async function installExtension(ext, btn) {
-  btn.textContent = "Installing…";
-  btn.disabled = true;
+// npm view each default package; flag rows whose installed version is older.
+async function checkExtensionUpdates() {
+  const btn = $("ext-check");
+  if (btn) { btn.textContent = "Checking…"; btn.disabled = true; }
+  const pkgs = EXTENSIONS.filter((e) => e.src.startsWith("npm:")).map((e) => e.src.slice(4));
+  const rec = await send({
+    type: "bash",
+    command: pkgs.map((p) => `echo "${p} $(npm view ${p} version 2>/dev/null)"`).join("; "),
+    excludeFromContext: true,
+  });
+  const out = (rec && rec.data && rec.data.output) || "";
+  extUpdates = {};
+  for (const line of out.split("\n")) {
+    const parts = line.trim().split(/\s+/);
+    const pkg = parts[0], ver = parts[1];
+    if (!pkg || !ver) continue;
+    const src = "npm:" + pkg;
+    const have = extInfo.versions[src];
+    if (have && ver !== have) extUpdates[src] = ver;
+  }
+  renderExtensions();
+}
+
+async function installExtension(ext) {
   statusLine("Installing " + ext.name + "… (npm can take a minute)");
   const rec = await send({ type: "bash", command: "pi install " + ext.src });
   if (rec && rec.success !== false) {
-    installed.add(ext.name);
-    renderExtensions();
+    window.picalmSend({ type: "request_extensions" });
     statusLine("Installed " + ext.name + ".");
   } else {
-    btn.textContent = "Retry";
-    btn.disabled = false;
     statusLine("Install failed: " + ((rec && rec.error) || "unknown error"));
   }
 }
+
 
 // ---------------------------------------------------------------- sessions
 

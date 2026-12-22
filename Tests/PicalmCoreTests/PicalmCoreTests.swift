@@ -55,6 +55,34 @@ final class PicalmCoreTests: XCTestCase {
         XCTAssertEqual(pi.currentModel, "My Model")
     }
 
+    // MARK: extensions info
+
+    func testExtensionsInfoJSON() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("picalm-ext-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(
+            at: dir.appendingPathComponent("extensions"), withIntermediateDirectories: true)
+        let settings = #"""
+        {"packages": ["npm:pi-web-access", "git:github.com/x/y"],
+         "extensionChangelogVersions": {
+           "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0"}}
+        """#
+        try settings.write(to: dir.appendingPathComponent("settings.json"),
+                           atomically: true, encoding: .utf8)
+        try "notify.ts".write(to: dir.appendingPathComponent("extensions/notify.ts"),
+                              atomically: true, encoding: .utf8)
+        let pi = PiProcess()
+        pi.agentDirURL = dir
+        let obj = try JSONSerialization.jsonObject(
+            with: pi.extensionsInfoJSON().data(using: .utf8)!) as? [String: Any]
+        let packages = obj?["packages"] as? [String]
+        let versions = obj?["versions"] as? [String: String]
+        let dirs = obj?["dirs"] as? [String]
+        XCTAssertEqual(packages, ["npm:pi-web-access", "git:github.com/x/y"])
+        XCTAssertEqual(versions?["npm:pi-web-access"], "0.49.0")
+        XCTAssertEqual(dirs, ["notify.ts"])
+    }
+
     // MARK: Theme
 
     func testThemeSlotsCoverEveryField() {

@@ -46,6 +46,39 @@ public final class PiProcess {
     public var modelsFileURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".pi/agent/models.json")
 
+    // ~/.pi/agent: installed extension packages + versions come from
+    // settings.json; directory-based extensions live under extensions/.
+    public var agentDirURL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent(".pi/agent")
+
+    public func extensionsInfoJSON() -> String {
+        var packages: [String] = []
+        var versions: [String: String] = [:]
+        if let data = try? Data(contentsOf: agentDirURL.appendingPathComponent("settings.json")),
+           let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            packages = (obj["packages"] as? [String]) ?? []
+            if let chlog = obj["extensionChangelogVersions"] as? [String: String] {
+                // Keys are JSON like {"source":"npm:x","scope":"user"}.
+                for (k, v) in chlog {
+                    if let d = k.data(using: .utf8),
+                       let m = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+                       let src = m["source"] as? String {
+                        versions[src] = v
+                    }
+                }
+            }
+        }
+        var dirs: [String] = []
+        let ext = agentDirURL.appendingPathComponent("extensions")
+        if let items = try? FileManager.default.contentsOfDirectory(atPath: ext.path) {
+            dirs = items.sorted()
+        }
+        guard let raw = try? JSONSerialization.data(withJSONObject: [
+            "packages": packages, "versions": versions, "dirs": dirs,
+        ]) else { return "{}" }
+        return String(data: raw, encoding: .utf8) ?? "{}"
+    }
+
     public func start(freshSession: Bool = false) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
