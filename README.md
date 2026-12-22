@@ -1,4 +1,4 @@
-# Pi Calm
+# pi-calm
 
 A minimal native macOS desktop app for [pi.dev](https://pi.dev) — the coding
 harness — wrapped in a web-like chat experience. The user almost never writes
@@ -68,7 +68,7 @@ sessions — because it *is* Pi. The app just removes the terminal.
 ## Architecture
 
 ```
-PiCalm.app
+pi-calm.app
 └── pi-calm (Swift executable)
     ├── AppDelegate      window + WKWebView, theme application, JS bridge
     ├── PiProcess        spawns `pi --mode rpc`, JSONL both ways,
@@ -92,8 +92,8 @@ Design rules borrowed from Tach:
 ## Build & run
 
 ```sh
-./scripts/make_app.sh        # swift build -c release → dist/PiCalm.app
-open dist/PiCalm.app
+./scripts/make_app.sh        # swift build -c release → dist/pi-calm.app
+open dist/pi-calm.app
 ```
 
 ## Tests
@@ -111,7 +111,7 @@ UI changes get an end-to-end check too — the app can drive itself:
 
 ```sh
 PICALM_AUTORUN="TEST good morning" PICALM_SHOT=/tmp/picalm-shots/run.png \
-  dist/PiCalm.app/Contents/MacOS/pi-calm
+  dist/pi-calm.app/Contents/MacOS/pi-calm
 ```
 
 It submits the query, waits for the agent to settle, and snapshots the

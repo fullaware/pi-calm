@@ -1,15 +1,15 @@
 #!/bin/bash
-# Build PiCalm.app (release) into dist/
+# Build pi-calm.app (release) into dist/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Build hard-fails on error. A stale binary is worse than no binary.
 if ! swift build -c release; then
-    echo "ERROR: build failed — dist/PiCalm.app was NOT updated." >&2
+    echo "ERROR: build failed — dist/pi-calm.app was NOT updated." >&2
     exit 1
 fi
 
-APP=dist/PiCalm.app
+APP=dist/pi-calm.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Use the real bin path — it is not always .build/release.
@@ -26,8 +26,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key>            <string>Pi Calm</string>
-    <key>CFBundleDisplayName</key>     <string>Pi Calm</string>
+    <key>CFBundleName</key>            <string>pi-calm</string>
+    <key>CFBundleDisplayName</key>     <string>pi-calm</string>
     <key>CFBundleIdentifier</key>      <string>com.fullaware.picalm</string>
     <key>CFBundleExecutable</key>      <string>pi-calm</string>
     <key>CFBundleIconFile</key>        <string>PiCalm</string>

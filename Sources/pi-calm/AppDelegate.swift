@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 import PicalmCore
 
-// Pi Calm — a native macOS shell around `pi --mode rpc`.
+// pi-calm — a native macOS shell around `pi --mode rpc`.
 // The whole UI is one WKWebView (index.html); Swift is only the glue:
 // spawn pi, pipe JSONL both ways, answer window.titlebar.
 
@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                      subdirectory: "Web") {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
-        window.title = "Pi Calm"
+        window.title = "pi-calm"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.center()

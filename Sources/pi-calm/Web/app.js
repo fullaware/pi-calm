@@ -1,4 +1,4 @@
-/* Pi Calm front-end. Talks to Swift via window.picalmSend(obj) and receives
+/* pi-calm front-end. Talks to Swift via window.picalmSend(obj) and receives
    pi RPC lines through window.picalm.pi(line). All protocol handling lives
    here: correlation by id, streaming reconstruction, agent_settled. */
 
@@ -387,7 +387,7 @@ function openHelp() {
     f.appendChild(a);
   }
   $("help-version").textContent = appVersion
-    ? "PiCalm " + appVersion : "";
+    ? "pi-calm " + appVersion : "";
   $("help").classList.remove("hidden");
 }
 function closeHelp() { $("help").classList.add("hidden"); }

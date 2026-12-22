@@ -1,4 +1,4 @@
-/* Pi Calm core logic — pure functions, no DOM. Loaded by index.html and by
+/* pi-calm core logic — pure functions, no DOM. Loaded by index.html and by
    tests/core.test.mjs. Anything here must stay side-effect free. */
 
 // ---------------------------------------------------------------- markdown
