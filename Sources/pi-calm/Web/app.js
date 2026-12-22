@@ -249,12 +249,12 @@ function renderSkills() {
   // The count + legend scrolls with the list, as its first entry.
   const note = document.createElement("p");
   note.className = "hint";
-  const listed = list.reduce((n, s) => n + (s.front || 0), 0);
+  const listed = list.reduce((n, s) => n + (s.manual ? 0 : (s.front || 0)), 0);
   note.innerHTML = list.length
     ? list.length + " skills — <b class=\"skill-tok\">≈" + listed + " tok</b>"
-      + " of every system prompt for the listings; a skill's full text loads"
-      + " only when invoked. Manual = /skill:name, Auto-load = Pi invokes on"
-      + " a matching task."
+      + " of every system prompt for the listings (manual skills are not"
+      + " listed); a skill's full text loads only when invoked. Manual ="
+      + " /skill:name, Auto-load = Pi invokes on a matching task."
     : "No skills discovered yet.";
   box.appendChild(note);
   // Built-in editor: one skill's SKILL.md in a textarea with Save/Cancel.
@@ -317,9 +317,12 @@ function renderSkills() {
       const tv = document.createElement("span");
       tv.className = "gws-ver";
       // Only the two numbers carry the bold amber; the words stay dim.
-      tv.innerHTML = "  ≈ <b class=\"skill-tok\">" + (s.front || 0)
-        + "</b> tok listed · <b class=\"skill-tok\">" + s.tokens
-        + "</b> tok when loaded";
+      tv.innerHTML = s.manual
+        ? "  <b class=\"skill-tok\">" + s.tokens + "</b> tok when loaded"
+          + " — not in the prompt"
+        : "  ≈ <b class=\"skill-tok\">" + (s.front || 0)
+          + "</b> tok listed · <b class=\"skill-tok\">" + s.tokens
+          + "</b> tok when loaded";
       name.appendChild(tv);
     }
     const why = document.createElement("div");
