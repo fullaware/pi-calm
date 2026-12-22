@@ -843,6 +843,20 @@ document.addEventListener("click", (e) => {
   collapseSide();
 });
 
+// On launch, resume the most recent chat: same scan as the ☰ panel, newest
+// entry wins; switchTo replays its history into the chat.
+async function continuePrevious() {
+  const rec = await send({ type: "bash", command: SESSION_SCAN,
+    excludeFromContext: true });
+  const out = (rec && rec.data && rec.data.output) || "";
+  const items = out.split("\n").map((l) => l.trim()).filter(Boolean)
+    .map(parseSessionLine).filter(Boolean);
+  if (!items.length) return;
+  const newest = items.reduce((a, b) => (b.mtime > a.mtime ? b : a));
+  await switchTo(newest);
+}
+continuePrevious();
+
 async function loadSessionList() {
   const box = $("session-list");
   box.innerHTML = '<p class="hint">Loading…</p>';
