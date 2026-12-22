@@ -7,8 +7,8 @@ Webpages and markdown documents Pi produces render directly in the chat for
 the user to iterate over.
 
 Built in the spirit of Tach: single Swift executable, no framework, no
-bundler, no npm at runtime. Swift is only glue (~300 lines); the entire UI is
-one `WKWebView` running plain HTML/CSS/JS.
+bundler, no npm at runtime. Swift is only glue; the entire UI is one
+`WKWebView` running plain HTML/CSS/JS.
 
 ## What it is
 
@@ -22,47 +22,78 @@ one `WKWebView` running plain HTML/CSS/JS.
 Pi keeps every superpower — read, bash, edit, write, extensions, skills,
 sessions — because it *is* Pi. The app just removes the terminal.
 
+## Install
+
+Requires macOS and a Swift toolchain (Xcode or Command Line Tools) to build.
+Everything else the app can install for you.
+
+```sh
+git clone git@github.com:fullaware/pi-calm.git
+cd pi-calm
+./scripts/make_app.sh          # swift build -c release → dist/pi-calm.app
+open dist/pi-calm.app
+```
+
+First launch:
+
+1. **No pi installed?** A "Set up pi-calm" modal appears with a Select-all
+   master checkbox and two detail cards — *pi & its extensions* and
+   *Homebrew & its apps*. "Install selected" runs the official pi.dev
+   installer (`curl -fsSL https://pi.dev/install.sh | sh`), `pi install` for
+   each recommended extension, and Homebrew + `googleworkspace-cli` +
+   `gcloud-cli` when chosen, then restarts Pi and replays your last chat.
+2. **Settings → Google integration** shows the version of each piece
+   (Homebrew, googleworkspace-cli, gcloud-cli) with a green ✓ when ready, or
+   Install / Upgrade / Config buttons otherwise. Credentials live in
+   `~/.pi/agent/gws.auth.json`; "Sign in / re-authorise" opens Google's
+   consent page and exports the token there. The status line proves the
+   token with a live API call ("Signed in as you@…") instead of trusting a
+   file's existence.
+3. Everything else (colors, text size, model, extensions) is in Settings;
+   the rail's **?** opens Help with starter questions and a FAQ.
+
+Optional, for the Google piece only: `gcloud` is installed by the setup
+modal via Homebrew; `gws auth setup` uses it to create the GCP project and
+OAuth client.
+
 ## Features
 
 - **Web-like chat.** Type a message, get a streamed answer. Markdown renders
   inline (headings, code blocks, lists, tables, links); full HTML documents
   render as a live webpage in the chat, so anything Pi builds is immediately
-  visible and iterable.
-- **Supreme desktop superpowers.** Pi runs with its full toolset in the user's
-  home directory: it can read and edit files, run commands, browse the web,
-  and manage the desktop — no terminal knowledge required.
-- **Dark theme first, fine-grained colors.** A darker high-contrast dark
-  palette ships as the default: distinct surfaces for your messages, Pi's
-  messages, the input box, code blocks and tool lines. Every one of the 12
-  color slots has its own picker in Settings, changes apply live, persist
-  across launches, and "Reset colors" restores the preset.
-- **Model control.** The active model shows in the title bar and in Settings
-  (name · provider · context window). "Switch to" is a provider-grouped picker
-  over every configured model — Pi's `get_available_models` returns ~77 across
-  many providers — with a ✓ marking the active one. "Edit models.json" opens
-  `~/.pi/agent/models.json` in your system default JSON editor; "Reload list"
-  re-queries Pi afterwards (a Pi restart is needed for brand-new providers).
-- **Extension installer with plain-English explanations.** The recommended
-  pi.dev extensions are presented in Settings with a one-line "why would a
-  non-coder want this" description and an Install button:
-  - `pi-web-access` — lets Pi fetch webpages and search the internet.
-  - `pi-subagents` — Pi can hand big jobs to helper agents in parallel.
-  - `pi-token-speed` — shows how fast Pi answers and what replies cost.
-  - `@dietrichgebert/ponytail` — keeps Pi's answers lean and simple.
-- **Session picker & new chat.** ✚ starts a fresh chat; ☰ lists recent
-  conversations across the whole session store (labelled by their first
-  message) and continues any of them with full history replayed.
-- **One contiguous session store.** Pi runs with a shared `--session-dir`
-  (`~/.pi/agent/sessions`) instead of per-working-directory folders, so the
-  user's history is continuous across the entire system no matter which
-  folder a chat happens to touch. The app's working directory is
-  `~/projects/` — where new assets live — unless a chat specifies otherwise.
-- **Session continuity.** Pi runs with `--continue`, so the conversation
-  survives app restarts — the same session, same context.
-- **Live tool activity.** Tool calls (bash commands, file edits) appear as
-  quiet monospace lines under the reply, so the user sees what Pi is doing
-  without reading a transcript.
-- **Stop button.** Esc-able: aborts the current run mid-stream.
+  visible and iterable. Reasoning blocks show above the answer, with a live
+  tokens/s readout and a per-turn meta line.
+- **Left rail.** ✚ New session · ☰ Sessions ·  Extensions · ? Help ·
+  ⚙ Settings. Expanding resizes the chat (it never overlays); clicking off
+  collapses. Labels appear beside the icons when expanded.
+- **Sessions panel.** Chats grouped by folder with title, message count,
+  recency and model; a detail card on selection; a trash icon per row
+  (confirmed) to delete a chat from disk. Opening a chat replays its full
+  history, follows the session's model when still offered, and relabels the
+  topbar folder to the session's folder.
+- **Continuity.** Pi runs with `--continue` over one shared session store
+  (`~/.pi/agent/sessions`), so history is system-wide and survives restarts.
+  On launch the app resumes the most recent session *of the selected folder*;
+  choosing a new folder continues that folder's last session instead of
+  starting cold.
+- **Extension installer.** The ⚒ panel lists the recommended pi.dev
+  extensions with plain-English reasons, real installed versions read from
+  disk, an automatic npm update check (↑ vNext button when newer), Remove for
+  packages and directory extensions, plus a "your other extensions" section
+  for everything else pi loads. Deletion asks first.
+- **Model control.** Provider-grouped picker over every configured model
+  (~77 across many providers) with a ✓ on the active one; "Edit models.json"
+  opens it in your default editor; "Reload list" re-queries Pi.
+- **Google integration.** Email, calendar, drive, docs and sheets through
+  `gws`, with version/upgrade state per brew app and a live token check.
+- **Dark theme first, fine-grained colors.** A high-contrast dark palette is
+  the default; all 12 color slots have live pickers in Settings that persist
+  across launches, and "Reset colors" restores the preset. Text size scales
+  80–150%.
+- **Help.** Starter questions ("What can you do in pi-calm?" …) send straight
+  to Pi when clicked, plus a short FAQ and the app version.
+- **Live tool activity.** Tool calls appear as quiet monospace lines under
+  the reply. A stop button (Esc) aborts a run mid-stream.
 - **External links open in the browser**, not inside the app.
 
 ## Architecture
@@ -72,40 +103,35 @@ pi-calm.app
 └── pi-calm (Swift executable)
     ├── AppDelegate      window + WKWebView, theme application, JS bridge
     ├── PiProcess        spawns `pi --mode rpc`, JSONL both ways,
-    │                    LF-only framing, caches the model list
+    │                    LF-only framing; gws/brew/pi state probes
     ├── Theme            dark/light palettes, persisted in UserDefaults
-    └── Web/             index.html, style.css, app.js — the whole UI
+    └── Web/             index.html, style.css, app.js, core.js — the UI
 ```
 
-The bridge is two message handlers: JS posts commands via
-`window.picalmSend(obj)`; Swift pushes protocol lines via
-`window.picalm.pi(line)`. All protocol logic (id correlation, streaming
-reconstruction, `agent_settled` handling) lives in `app.js`.
+Two Swift targets: `PicalmCore` (pure logic: JSONL framing, theme slots,
+process probes) and `pi-calm` (glue + Web assets). The bridge is two message
+handlers: JS posts commands via `window.picalmSend(obj)`; Swift pushes state
+via `window.picalm.{pi,theme,models,extensions,gws,version,…}`. All protocol
+logic (id correlation, streaming reconstruction, `agent_settled` handling)
+lives in `app.js`; pure UI logic lives in `core.js` so both suites can test
+it.
 
 Design rules borrowed from Tach:
 
 - **Single process pair** — the app and one `pi` child; no helper, no IPC seam.
-- **Build hard-fails** — `scripts/make_app.sh` exits 1 on any compile error.
+- **Build hard-fails** — `scripts/make_app.sh` exits 1 on any compile error and
+  stamps the build with the git short SHA.
 - **No runtime dependencies** — no node_modules in the app, no bundler;
-  `pi` itself is found at `~/.pi/agent/bin/pi` (override with `PI_PATH`).
-
-## Build & run
-
-```sh
-./scripts/make_app.sh        # swift build -c release → dist/pi-calm.app
-open dist/pi-calm.app
-```
+  `pi` is found at `~/.pi/agent/bin/pi` (override with `PI_PATH`).
+- **Config lives in `~/.pi/agent/`** — sessions, models.json, settings.json,
+  gws.auth.json — never baked into the repo.
 
 ## Tests
 
 ```sh
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test   # core logic (XCTest)
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test   # PicalmCore (XCTest)
 node --test tests/                                                   # Web/core.js logic
 ```
-
-The executable is thin glue; everything testable lives in `PicalmCore`
-(Swift) and `Web/core.js` (JS) — JSONL framing, model grouping, the markdown
-renderer, theme slots, session labelling.
 
 UI changes get an end-to-end check too — the app can drive itself:
 
@@ -115,11 +141,10 @@ PICALM_AUTORUN="TEST good morning" PICALM_SHOT=/tmp/picalm-shots/run.png \
 ```
 
 It submits the query, waits for the agent to settle, and snapshots the
-webview to `PICALM_SHOT` (a path outside the repo). Test prompts start with
-`TEST` so memory curation can drop them later.
-
-Requires `pi` (the pi.dev coding agent) installed — the app shells out to it
-through a login shell, so the user's normal PATH applies.
+webview to `PICALM_SHOT` (a path outside the repo). Other hooks:
+`PICALM_EVAL` (run JS), `PICALM_OPEN=sessions`, `PICALM_FOLDER=<path>`,
+`PICALM_DEBUG=1` (→ `/tmp/picalm-debug.log`). Test prompts start with `TEST`
+so memory curation can drop them later.
 
 ## Status
 
@@ -127,7 +152,13 @@ through a login shell, so the user's normal PATH applies.
 |---|---|
 | M1 — chat shell: RPC bridge, streaming, markdown rendering | done |
 | M2 — themes (dark default + light), model switcher, extension installer | done |
-| M5 — active model display, provider-grouped picker, models.json editor | done |
-| M6 — test suites (swift test + node --test) for the core logic | done |
 | M3 — HTML document rendering, tool-activity lines, session continuity | done |
 | M4 — session picker, new chat, fine-grained color controls | done |
+| M5 — active model display, provider-grouped picker, models.json editor | done |
+| M6 — test suites (swift test + node --test) for the core logic | done |
+| M7 — left rail, sessions panel (grouping, delete, resume-on-launch), labels | done |
+| M8 — extensions panel: versions, updates, remove, user's own extensions | done |
+| M9 — help modal, Google integration, first-launch setup modal | done |
+
+Remotes: `origin` → github.com/fullaware/pi-calm (canonical),
+`gitea` → git.apps.fullaware.com/fullaware/pi-calm (mirror).
