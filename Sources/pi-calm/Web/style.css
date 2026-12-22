@@ -221,7 +221,7 @@ body {
 #session-detail {
   /* full-bleed like the session rows so all panel boxes align edge to edge */
   background: var(--bg); border-radius: 10px; padding: 10px 14px;
-  margin: 6px -6px; font-size: 12px;
+  margin: 6px -6px 6px -4px; font-size: 12px;
 }
 #session-detail .detail-title {
   font-weight: 600; color: var(--text); margin-bottom: 6px;
