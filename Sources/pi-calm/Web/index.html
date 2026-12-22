@@ -67,6 +67,7 @@
   <button id="new-chat" title="New chat">✚</button>
   <button id="sessions-open" title="Sessions">☰</button>
   <button id="settings-open" title="Settings">⚙︎</button>
+  <span id="cwd-label" title="Session working folder"></span>
   <span id="model-label"></span>
 </div>
 
@@ -76,7 +77,12 @@
       <h2>Chats</h2>
       <button id="sessions-close">✕</button>
     </div>
-    <p class="hint">Recent conversations. Click one to continue it.</p>
+    <p class="hint">Recent conversations, grouped by folder. Click one to
+    continue it — pi runs that session in its own folder.</p>
+    <div class="row" style="margin:8px 0">
+      <label>New chat in</label>
+      <button id="pick-folder">Choose folder…</button>
+    </div>
     <div id="session-list"></div>
   </div>
 </div>

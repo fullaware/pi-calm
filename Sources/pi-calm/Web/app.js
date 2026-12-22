@@ -46,6 +46,17 @@ window.picalm = {
     try { fillModelSelect(typeof json === "string" ? JSON.parse(json) : json); }
     catch (e) { window.picalmSend({ type: "js_error", message: "models: " + (e.stack || e) }); }
   },
+  folder(path) {
+    // pi relaunched in a new working folder: reset the view and label it.
+    $("folder-path").textContent = path;
+    const cl = $("cwd-label");
+    if (cl) cl.textContent = path.split("/").filter(Boolean).pop() || path;
+    messagesEl.innerHTML = "";
+    currentAssistant = null;
+    busy = false;
+    setComposer();
+    setStatus("");
+  },
 };
 
 function handle(rec) {
@@ -518,22 +529,29 @@ async function openSessions() {
     box.innerHTML = '<p class="hint">No past chats yet.</p>';
     return;
   }
-  for (const it of items) {
-    const div = document.createElement("div");
-    div.className = "session-item";
-    const t = document.createElement("div");
-    t.className = "session-title";
-    t.textContent = it.title;
-    const meta = document.createElement("div");
-    meta.className = "session-meta";
-    meta.textContent = [sessionFolder(it.cwd),
-      it.count + (it.count === 1 ? " message" : " messages"),
-      sessionAgo(it.mtime), it.model].filter(Boolean).join("  ·  ");
-    div.appendChild(t);
-    div.appendChild(meta);
-    div.title = it.cwd || it.path;
-    div.addEventListener("click", () => switchTo(it.path));
-    box.appendChild(div);
+  for (const group of groupByFolder(items)) {
+    const head = document.createElement("div");
+    head.className = "session-folder";
+    head.textContent = group.folder
+      + "  ·  " + group.items.length
+      + (group.items.length === 1 ? " chat" : " chats");
+    box.appendChild(head);
+    for (const it of group.items) {
+      const div = document.createElement("div");
+      div.className = "session-item";
+      const t = document.createElement("div");
+      t.className = "session-title";
+      t.textContent = it.title;
+      const meta = document.createElement("div");
+      meta.className = "session-meta";
+      meta.textContent = [it.count + (it.count === 1 ? " message" : " messages"),
+        sessionAgo(it.mtime), it.model].filter(Boolean).join("  ·  ");
+      div.appendChild(t);
+      div.appendChild(meta);
+      div.title = it.cwd || it.path;
+      div.addEventListener("click", () => switchTo(it.path));
+      box.appendChild(div);
+    }
   }
 }
 
@@ -575,6 +593,9 @@ function addUserlessAssistant(text) {
 
 $("sessions-open").addEventListener("click", openSessions);
 $("sessions-close").addEventListener("click", () => $("sessions").classList.add("hidden"));
+$("pick-folder").addEventListener("click", () => {
+  window.picalmSend({ type: "pick_folder" });
+});
 $("new-chat").addEventListener("click", async () => {
   messagesEl.innerHTML = "";
   currentAssistant = null;
@@ -601,6 +622,10 @@ $("new-chat").addEventListener("click", async () => {
   if (rec && rec.success && rec.data) {
     setModelLabel(rec.data.model);
     $("folder-path").textContent = rec.data.cwd || "";
+    const cl = $("cwd-label");
+    if (cl && rec.data.cwd) {
+      cl.textContent = rec.data.cwd.split("/").filter(Boolean).pop();
+    }
   }
 })();
 

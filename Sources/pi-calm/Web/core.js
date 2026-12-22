@@ -173,6 +173,18 @@ function sessionAgo(epochSec, nowSec) {
   return new Date(epochSec * 1000).toISOString().slice(0, 10);
 }
 
+// Group session items by their folder, keeping newest-first order within
+// each group; group order follows first appearance (newest chat's folder).
+function groupByFolder(items) {
+  const m = new Map();
+  for (const it of items || []) {
+    const k = sessionFolder(it.cwd) || it.cwd || "(unknown)";
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(it);
+  }
+  return [...m.entries()].map(([folder, list]) => ({ folder, items: list }));
+}
+
 // ---------------------------------------------------------------- node export
 
 if (typeof module !== "undefined" && module.exports) {
@@ -180,6 +192,6 @@ if (typeof module !== "undefined" && module.exports) {
     esc, inline, markdown, textOf, collectText, summarizeToolArgs,
     groupModelsByProvider, byModelName, modelOptionLabel, modelNote,
     activeModelLine, parseSessionLine, sessionFolder, sessionAgo,
-    stripAnsi, fmtTokens,
+    stripAnsi, fmtTokens, groupByFolder,
   };
 }

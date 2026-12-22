@@ -117,19 +117,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     let settled = (result as? String) == "false"
                     if settled || Date() > deadline {
                         guard let shotPath else { return }
-                        webView.takeSnapshot(with: nil) { image, error in
-                            guard let image,
-                                  let tiff = image.tiffRepresentation,
-                                  let rep = NSBitmapImageRep(data: tiff),
-                                  let png = rep.representation(using: .png,
-                                                               properties: [:])
-                            else {
-                                debugLog("shot failed: \(error?.localizedDescription ?? "no image")")
-                                return
+                        let shoot = {
+                            webView.takeSnapshot(with: nil) { image, error in
+                                guard let image,
+                                      let tiff = image.tiffRepresentation,
+                                      let rep = NSBitmapImageRep(data: tiff),
+                                      let png = rep.representation(using: .png,
+                                                                   properties: [:])
+                                else {
+                                    debugLog("shot failed: \(error?.localizedDescription ?? "no image")")
+                                    return
+                                }
+                                let url = URL(fileURLWithPath: shotPath)
+                                try? png.write(to: url)
+                                debugLog("shot: \(shotPath) (\(png.count) bytes)")
                             }
-                            let url = URL(fileURLWithPath: shotPath)
-                            try? png.write(to: url)
-                            debugLog("shot: \(shotPath) (\(png.count) bytes)")
+                        }
+                        // PICALM_OPEN=sessions leaves the chats panel up for
+                        // the screenshot; wait for the list to actually fill.
+                        if ProcessInfo.processInfo.environment["PICALM_OPEN"] == "sessions" {
+                            webView.evaluateJavaScript("openSessions()") { _, _ in
+                                func waitForList(_ tries: Int) {
+                                    webView.evaluateJavaScript(
+                                        "String(document.querySelectorAll"
+                                        + "('#session-list .session-item,"
+                                        + " #session-list .session-folder').length)"
+                                    ) { r, _ in
+                                        let n = Int((r as? String) ?? "0") ?? 0
+                                        if n > 0 || tries <= 0 {
+                                            shoot()
+                                        } else {
+                                            DispatchQueue.main.asyncAfter(
+                                                deadline: .now() + 1) { waitForList(tries - 1) }
+                                        }
+                                    }
+                                }
+                                waitForList(10)
+                            }
+                        } else {
+                            shoot()
                         }
                     } else {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { check() }
@@ -142,6 +168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
         postToWeb("theme", theme.json)
+        // Label the topbar folder; get_state doesn't carry cwd.
+        postToWeb("folder", jsString(pi.cwdURL.path))
         // Push the model list whenever it arrives (pi may answer after load).
         postToWeb("models", pi.modelsJSON)
     }

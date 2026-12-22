@@ -28,6 +28,11 @@ public final class PiProcess {
     public var buffer = Data()
     public var modelsJSON = "[]"
     public var currentModel: String?
+    // Working directory for the pi child. Sessions record their folder; the
+    // folder picker restarts pi in a new one.
+    public var cwdURL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("projects")
+    private var restarting = false
     private let queue = DispatchQueue(label: "pi-calm.pi")
 
     var piPath: String {
@@ -41,7 +46,7 @@ public final class PiProcess {
     public var modelsFileURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".pi/agent/models.json")
 
-    public func start() {
+    public func start(freshSession: Bool = false) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         // Login shell: picks up the user's PATH (nvm/homebrew node etc.).
@@ -50,8 +55,7 @@ public final class PiProcess {
             // working directory by default, which would fragment the history.
             , "--session-dir", FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent(".pi/agent/sessions").path]
-        p.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("projects")   // new assets live here
+        p.currentDirectoryURL = cwdURL
 
         let out = Pipe(), err = Pipe(), inPipe = Pipe()
         p.standardInput = inPipe
@@ -70,7 +74,10 @@ public final class PiProcess {
             if !s.isEmpty { FileHandle.standardError.write(s) }
         }
         p.terminationHandler = { [weak self] _ in
-            DispatchQueue.main.async { self?.onLine?("{\"type\":\"pi_exit\"}") }
+            DispatchQueue.main.async {
+                guard let self, !self.restarting else { return }
+                self.onLine?("{\"type\":\"pi_exit\"}")
+            }
         }
         do { try p.run() } catch {
             onLine?("{\"type\":\"pi_error\",\"error\":\"\(error.localizedDescription)\"}")
@@ -80,6 +87,21 @@ public final class PiProcess {
         // Ask for the model list as soon as pi is up.
         send("{\"id\":\"models\",\"type\":\"get_available_models\"}\n")
         send("{\"id\":\"state\",\"type\":\"get_state\"}\n")
+        if freshSession { send("{\"type\":\"new_session\"}\n") }
+    }
+
+    // Move the session to another folder: kill pi, relaunch it there.
+    // The old termination handler is cleared first so JS doesn't see pi_exit.
+    public func restart(in url: URL, freshSession: Bool = true) {
+        cwdURL = url
+        restarting = true
+        process?.terminationHandler = nil
+        process?.terminate()
+        process = nil
+        stdin = nil
+        buffer = Data()
+        start(freshSession: freshSession)
+        restarting = false
     }
 
     public func send(_ line: String) {

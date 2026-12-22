@@ -117,6 +117,22 @@ test("fmtTokens", () => {
   assert.equal(core.fmtTokens(null), "0");
 });
 
+test("groupByFolder: groups by folder, keeps newest-first order", () => {
+  const items = [
+    { cwd: "/Users/fullaware/projects/pi-calm", path: "a" },
+    { cwd: "/Users/fullaware/projects/okf", path: "b" },
+    { cwd: "/Users/fullaware/projects/pi-calm", path: "c" },
+    { cwd: "", path: "d" },
+  ];
+  const groups = core.groupByFolder(items);
+  assert.equal(groups.length, 3);
+  assert.equal(groups[0].folder, "~/projects/pi-calm");
+  assert.deepEqual(groups[0].items.map((i) => i.path), ["a", "c"]);
+  assert.equal(groups[1].folder, "~/projects/okf");
+  assert.equal(groups[2].folder, "(unknown)");
+  assert.deepEqual(core.groupByFolder([]), []);
+});
+
 // ---------------------------------------------------------------- sessions
 
 test("parseSessionLine: full TSV row", () => {

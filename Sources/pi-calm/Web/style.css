@@ -222,3 +222,16 @@ body { display: flex; flex-direction: column; }
   color: var(--text-dim); font-size: 12px; margin-top: 2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.session-folder {
+  color: var(--accent); font-size: 12.5px; font-weight: 600;
+  margin: 14px 0 4px; padding-bottom: 3px;
+  border-bottom: 1px solid var(--panel);
+}
+#cwd-label {
+  color: var(--text-dim); font-size: 12px; margin-right: 10px;
+  align-self: center;
+}
+#pick-folder {
+  background: var(--panel); color: var(--text); border: 1px solid var(--input-border);
+  border-radius: 8px; padding: 6px 16px; cursor: pointer; font: inherit;
+}
