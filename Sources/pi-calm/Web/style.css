@@ -205,11 +205,13 @@ body {
 #sidebar.expanded[data-mode="sessions"] #session-detail:not(.hidden) { display: block; }
 #sidebar.expanded[data-mode="sessions"] #session-list {
   display: block; flex: 1; overflow-y: auto; min-height: 0;
-  padding-right: 14px;   /* scrollbar gutter: never covers the row edges */
+  /* full-bleed: row boxes span the panel edge to edge; the scrollbar lands
+     in the rows' own right padding, text keeps a 14px inset. */
+  margin: 0 -6px; padding: 0;
 }
 #sidebar.expanded[data-mode="ext"] #ext-list {
   display: block; flex: 1; overflow-y: auto; min-height: 0;
-  padding-right: 14px;
+  margin: 0 -6px; padding: 0;
 }
 #pick-folder-row button {
   width: 100%; background: var(--panel); color: var(--text);
@@ -308,7 +310,7 @@ body {
   padding-right: 26px;
 }
 .session-del {
-  position: absolute; top: 6px; right: 6px;
+  position: absolute; top: 6px; right: 12px;  /* clear of the scrollbar */
   background: none; border: none; color: var(--text-dim);
   cursor: pointer; padding: 3px 4px; border-radius: 6px;
   display: flex; align-items: center;
