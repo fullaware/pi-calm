@@ -367,22 +367,22 @@ button { font: inherit; }
 .gws-item button { flex: 0 0 auto; }
 .gws-ok { color: #3fb950; font-size: 18px; font-weight: 700; padding: 0 6px; }
 .gws-ver { color: var(--text-dim); font-weight: 400; }
-.setup-item { justify-content: flex-start; cursor: pointer; }
-.setup-item input { flex: 0 0 auto; }
-/* One pane, compact rows: no per-item cards, plus a select-all master. */
-#setup-pane {
-  background: var(--panel); border-radius: 10px; padding: 4px 12px;
-  max-height: 46vh; overflow-y: auto;
-}
+/* Setup: select-all master on top, then one detail card per group. */
 .setup-all {
   display: flex; align-items: center; gap: 8px; font-weight: 600;
-  padding: 8px 0; border-bottom: 1px solid var(--tool-line);
-  cursor: pointer;
+  padding: 8px 2px; cursor: pointer;
 }
-#setup-pane .setup-item {
+.setup-card {
+  background: var(--panel); border-radius: 10px; padding: 10px 14px;
+  margin: 8px 0;
+}
+.setup-card .ext-name { margin-bottom: 2px; }
+.setup-item { justify-content: flex-start; cursor: pointer; }
+.setup-item input { flex: 0 0 auto; }
+.setup-item {
   background: transparent; border-radius: 0; margin: 0; padding: 7px 0;
 }
-#setup-pane .setup-item span { flex: 1; min-width: 0; }
+.setup-item span { flex: 1; min-width: 0; }
 .q-chip {
   display: block; width: 100%; text-align: left;
   background: var(--panel); color: var(--text);

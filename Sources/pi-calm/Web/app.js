@@ -409,22 +409,38 @@ const SETUP_ITEMS = [
 ];
 let setupShown = false;
 
+// Two detail cards: the pi group and its extensions, Homebrew and its apps.
+const SETUP_GROUPS = [
+  ["pi & its extensions", (k) => k === "pi" || k.startsWith("ext:")],
+  ["Homebrew & its apps", (k) => k === "brew" || k === "gws" || k === "gcloud"],
+];
+
 function openSetup() {
-  const box = $("setup-items");
+  const box = $("setup-cards");
   box.innerHTML = "";
-  for (const [key, why] of SETUP_ITEMS) {
-    const row = document.createElement("label");
-    row.className = "gws-item setup-item";
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = true;
-    cb.dataset.key = key;
-    const span = document.createElement("span");
-    span.className = "ext-desc";
-    span.textContent = why;
-    row.appendChild(cb);
-    row.appendChild(span);
-    box.appendChild(row);
+  for (const [title, match] of SETUP_GROUPS) {
+    const card = document.createElement("div");
+    card.className = "setup-card";
+    const h = document.createElement("div");
+    h.className = "ext-name";
+    h.textContent = title;
+    card.appendChild(h);
+    for (const [key, why] of SETUP_ITEMS) {
+      if (!match(key)) continue;
+      const row = document.createElement("label");
+      row.className = "gws-item setup-item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = true;
+      cb.dataset.key = key;
+      const span = document.createElement("span");
+      span.className = "ext-desc";
+      span.textContent = why;
+      row.appendChild(cb);
+      row.appendChild(span);
+      card.appendChild(row);
+    }
+    box.appendChild(card);
   }
   $("setup-why").textContent =
     "pi-calm couldn't find pi. Install it now, with the recommended extras?";
@@ -436,11 +452,11 @@ $("setup-close").addEventListener("click", closeSetup);
 $("setup-skip").addEventListener("click", closeSetup);
 $("setup-all").addEventListener("change", () => {
   const all = $("setup-all").checked;
-  document.querySelectorAll("#setup-items input")
+  document.querySelectorAll("#setup-cards input")
     .forEach((c) => { c.checked = all; });
 });
 $("setup-install").addEventListener("click", async () => {
-  const on = new Set([...document.querySelectorAll("#setup-items input")]
+  const on = new Set([...document.querySelectorAll("#setup-cards input")]
     .filter((c) => c.checked).map((c) => c.dataset.key));
   const parts = [];
   if (on.has("brew")) {
