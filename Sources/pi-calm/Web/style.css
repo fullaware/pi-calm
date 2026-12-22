@@ -66,7 +66,7 @@ body {
 }
 .msg.assistant {
   background: var(--assistant-bg);
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--tool-line);
   border-radius: 14px;
   padding: 10px 14px;
 }
@@ -92,7 +92,7 @@ body {
 /* Reasoning (thinking) shown live above the answer */
 .reasoning {
   color: var(--text-dim); font-size: 12.5px; font-style: italic;
-  border-left: 2px solid var(--input-border); padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--tool-line); padding: 2px 0 2px 10px;
   margin: 2px 0 10px; max-height: 220px; overflow-y: auto;
 }
 .reasoning p { margin: 4px 0; }
@@ -127,7 +127,7 @@ body {
   font-size: 12.5px;
   font-family: "SF Mono", ui-monospace, Menlo, monospace;
   margin: 2px 0 8px; padding-left: 10px;
-  border-left: 2px solid var(--input-border);
+  border-left: 2px solid var(--tool-line);
   white-space: pre-wrap; word-break: break-word;
 }
 .tool-line.err { border-left-color: #e06c75; }
@@ -176,7 +176,7 @@ body {
   position: fixed; left: 0; top: 0; bottom: 0; z-index: 15;
   width: 52px; display: flex; flex-direction: column; gap: 6px;
   padding: 10px 6px; background: var(--panel);
-  border-right: 1px solid var(--input-border);
+  border-right: 1px solid var(--tool-line);
   transition: width 0.15s ease;
   overflow: hidden;
 }
@@ -201,7 +201,7 @@ body {
 }
 #pick-folder-row button {
   width: 100%; background: var(--panel); color: var(--text);
-  border: 1px solid var(--input-border); border-radius: 8px;
+  border: 1px solid var(--tool-line); border-radius: 8px;
   padding: 6px 10px; cursor: pointer; font: inherit; font-size: 12.5px;
 }
 #session-detail {
@@ -246,13 +246,13 @@ body {
 .theme-btn.active { border-color: var(--accent); }
 
 #model-select {
-  background: var(--panel); color: var(--text); border: 1px solid var(--input-border);
+  background: var(--panel); color: var(--text); border: 1px solid var(--tool-line);
   border-radius: 8px; padding: 6px 10px; font: inherit; min-width: 260px;
 }
 #model-select optgroup { color: var(--text-dim); font-style: normal; }
 
 #models-save, #models-reload, #edit-models {
-  background: var(--panel); color: var(--text); border: 1px solid var(--input-border);
+  background: var(--panel); color: var(--text); border: 1px solid var(--tool-line);
   border-radius: 8px; padding: 6px 16px; cursor: pointer; font: inherit;
 }
 
@@ -277,7 +277,7 @@ body {
 .color-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .color-row label { color: var(--text-dim); font-size: 12.5px; }
 .color-row input[type="color"] {
-  width: 34px; height: 24px; border: 1px solid var(--input-border);
+  width: 34px; height: 24px; border: 1px solid var(--tool-line);
   border-radius: 6px; background: none; padding: 1px 2px; cursor: pointer;
 }
 
@@ -308,7 +308,7 @@ body {
 #cwd-icon { flex: none; }
 #font-scale { accent-color: var(--accent); width: 160px; }
 #pick-folder {
-  background: var(--panel); color: var(--text); border: 1px solid var(--input-border);
+  background: var(--panel); color: var(--text); border: 1px solid var(--tool-line);
   border-radius: 8px; padding: 6px 16px; cursor: pointer; font: inherit;
 }
 /* Dark scrollbars everywhere (messages, sessions, settings, editors). */
@@ -319,5 +319,5 @@ body {
   border: 2px solid transparent; background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--input-border); background-clip: padding-box;
+  background: var(--tool-line); background-clip: padding-box;
 }
