@@ -455,11 +455,21 @@ async function gwsCommand(command, label) {
     : label + " failed: " + ((rec && rec.error) || "unknown error"));
 }
 
+// gws auth login/setup only print the consent URL when stdout isn't a tty,
+// so the app opens it: run in background, poll for the URL, `open` it.
+const gwsOpenUrl = "for i in $(seq 40); do grep -qE 'https://accounts'"
+  + " /tmp/gws-login.log && break; sleep 0.5; done;"
+  + " open \"$(grep -oE 'https://accounts[^ ]*' /tmp/gws-login.log"
+  + " | head -1)\";";
+
 $("gws-setup").addEventListener("click", () =>
-  gwsCommand("gws auth setup --login", "Google setup"));
+  gwsCommand("gws auth setup --login > /tmp/gws-login.log 2>&1 & LP=$!; "
+    + gwsOpenUrl + " wait $LP;", "Google setup"));
 $("gws-login").addEventListener("click", () =>
   gwsCommand("gws auth login -s gmail,calendar,drive,docs,sheets"
-    + " && gws auth export --unmasked > \"$HOME/.pi/agent/gws.auth.json\"",
+    + " > /tmp/gws-login.log 2>&1 & LP=$!; "
+    + gwsOpenUrl + " wait $LP;"
+    + " gws auth export --unmasked > \"$HOME/.pi/agent/gws.auth.json\"",
   "Google sign-in"));
 function closeSettings() { $("settings").classList.add("hidden"); }
 
