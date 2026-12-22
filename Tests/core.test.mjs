@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const core = require("../Sources/pi-calm/Web/core.js");
+// Fixtures key off the "projects" segment, never the user name.
+const H = process.env.HOME;
 
 // ---------------------------------------------------------------- markdown
 
@@ -127,9 +129,9 @@ test("fmtTokens", () => {
 
 test("groupByFolder: groups by folder, keeps newest-first order", () => {
   const items = [
-    { cwd: "/Users/fullaware/projects/pi-calm", path: "a" },
-    { cwd: "/Users/fullaware/projects/okf", path: "b" },
-    { cwd: "/Users/fullaware/projects/pi-calm", path: "c" },
+    { cwd: H + "/projects/pi-calm", path: "a" },
+    { cwd: H + "/projects/okf", path: "b" },
+    { cwd: H + "/projects/pi-calm", path: "c" },
     { cwd: "", path: "d" },
   ];
   const groups = core.groupByFolder(items);
@@ -145,7 +147,7 @@ test("groupByFolder: groups by folder, keeps newest-first order", () => {
 
 test("parseSessionLine: full TSV row", () => {
   const it = core.parseSessionLine(
-    "/s/--p--/2026-01-01T10_00.jsonl\t/Users/fullaware/projects\thello world\t42\t1767225600\tpensive");
+    "/s/--p--/2026-01-01T10_00.jsonl\t" + H + "/projects\thello world\t42\t1767225600\tpensive");
   assert.equal(it.path, "/s/--p--/2026-01-01T10_00.jsonl");
   assert.equal(it.title, "hello world");
   assert.equal(it.count, 42);
@@ -159,8 +161,8 @@ test("parseSessionLine: short/garbage rows are dropped", () => {
 });
 
 test("sessionFolder: projects paths shorten, others use last component", () => {
-  assert.equal(core.sessionFolder("/Users/fullaware/projects"), "~/projects");
-  assert.equal(core.sessionFolder("/Users/fullaware/projects/pi-calm"), "~/projects/pi-calm");
+  assert.equal(core.sessionFolder(H + "/projects"), "~/projects");
+  assert.equal(core.sessionFolder(H + "/projects/pi-calm"), "~/projects/pi-calm");
   assert.equal(core.sessionFolder("/tmp/scratch"), "scratch");
   assert.equal(core.sessionFolder(""), "");
 });
