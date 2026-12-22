@@ -399,12 +399,13 @@ function renderPi() {
   box.appendChild(row);
 }
 
-// First-launch setup: offer harness + recommended extensions + Google auth
-// apps in one modal, all pre-checked.
+// First-launch setup: every piece individually uncheckable.
 const SETUP_ITEMS = [
   ["pi", "pi — the agent harness (pi.dev installer)."],
-  ["extensions", "Recommended extensions — web-access, subagents, token-speed, ponytail."],
-  ["google", "Google Workspace auth apps — Homebrew, googleworkspace-cli, gcloud-cli."],
+  ...EXTENSIONS.map((e) => ["ext:" + e.src, e.name + " — " + e.desc]),
+  ["brew", "Homebrew — the package manager below depends on."],
+  ["gws", "googleworkspace-cli — the gws CLI pi uses for Google."],
+  ["gcloud", "gcloud-cli — the SDK gws auth setup uses."],
 ];
 let setupShown = false;
 
@@ -434,22 +435,25 @@ function closeSetup() { $("setup").classList.add("hidden"); }
 $("setup-close").addEventListener("click", closeSetup);
 $("setup-skip").addEventListener("click", closeSetup);
 $("setup-install").addEventListener("click", async () => {
-  const on = [...document.querySelectorAll("#setup-items input")]
-    .filter((c) => c.checked).map((c) => c.dataset.key);
+  const on = new Set([...document.querySelectorAll("#setup-items input")]
+    .filter((c) => c.checked).map((c) => c.dataset.key));
   const parts = [];
-  if (on.includes("pi")) parts.push("curl -fsSL https://pi.dev/install.sh | sh");
-  if (on.includes("extensions")) {
-    for (const e of EXTENSIONS) parts.push("pi install " + e.src);
-  }
-  if (on.includes("google")) {
+  if (on.has("brew")) {
     parts.push("command -v brew >/dev/null"
       + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
-      + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\";"
-      + " eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
-      + " || /usr/local/bin/brew shellenv)\";"
-      + " command -v gws >/dev/null || brew install googleworkspace-cli;"
-      + " command -v gcloud >/dev/null || brew install --cask gcloud-cli");
+      + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"");
   }
+  // Harmless when brew is absent: both candidates miss, eval gets "".
+  parts.push("eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
+    + " || /usr/local/bin/brew shellenv)\"");
+  if (on.has("pi")) parts.push("curl -fsSL https://pi.dev/install.sh | sh");
+  for (const e of EXTENSIONS) {
+    if (on.has("ext:" + e.src)) parts.push("pi install " + e.src);
+  }
+  if (on.has("gws")) parts.push("command -v gws >/dev/null"
+    + " || brew install googleworkspace-cli");
+  if (on.has("gcloud")) parts.push("command -v gcloud >/dev/null"
+    + " || brew install --cask gcloud-cli");
   closeSetup();
   if (!parts.length) return;
   statusLine("Setting up pi-calm… (npm can take a minute)");
@@ -457,7 +461,7 @@ $("setup-install").addEventListener("click", async () => {
   statusLine(rec && rec.success !== false
     ? "Setup done."
     : "Setup failed: " + ((rec && rec.error) || "unknown error"));
-  if (on.includes("pi") && !gwsInfo.pi) {
+  if (on.has("pi") && !gwsInfo.pi) {
     window.picalmSend({ type: "restart_pi" });
   }
   window.picalmSend({ type: "request_gws" });
