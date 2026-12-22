@@ -650,6 +650,20 @@ function openSessions() {
   else setSideMode("sessions");
 }
 
+function collapseSide() {
+  const sb = $("sidebar");
+  sb.classList.remove("expanded");
+  $("sessions-open").classList.remove("active");
+  $("ext-open").classList.remove("active");
+}
+
+// Clicking anywhere outside the rail collapses it.
+document.addEventListener("click", (e) => {
+  if (!$("sidebar").classList.contains("expanded")) return;
+  if (e.target.closest("#sidebar")) return;
+  collapseSide();
+});
+
 async function loadSessionList() {
   const box = $("session-list");
   box.innerHTML = '<p class="hint">Loading…</p>';
