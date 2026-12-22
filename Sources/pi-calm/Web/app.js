@@ -500,10 +500,11 @@ function renderExtensions() {
       const v = extInfo.versions[ext.src];
       mkBtn(row, v ? "Installed v" + v : "Installed", "done");
       if (extUpdates[ext.src]) {
-        mkBtn(row, "Update → v" + extUpdates[ext.src], "", () => installExtension(ext));
+        mkBtn(row, "Update → v" + extUpdates[ext.src], "", () => installExtension(ext, true));
       }
+      mkBtn(row, "Remove", "", () => removeExtension(ext.src, false));
     } else {
-      mkBtn(row, "Install", "", () => installExtension(ext));
+      mkBtn(row, "Install", "", () => installExtension(ext, false));
     }
   }
   const check = mkBtn(box, "Check for updates", "check", checkExtensionUpdates);
@@ -517,10 +518,14 @@ function renderExtensions() {
     box.appendChild(head);
     for (const p of others) {
       const v = extInfo.versions[p];
-      mkBtn(mkRow(p, null), v ? "Installed v" + v : "Installed", "done");
+      const row = mkRow(p, null);
+      mkBtn(row, v ? "Installed v" + v : "Installed", "done");
+      mkBtn(row, "Remove", "", () => removeExtension(p, false));
     }
     for (const d of extInfo.dirs) {
-      mkBtn(mkRow(d, "loaded from ~/.pi/agent/extensions"), "Installed", "done");
+      const row = mkRow(d, "loaded from ~/.pi/agent/extensions");
+      mkBtn(row, "Installed", "done");
+      mkBtn(row, "Remove", "", () => removeExtension(d, true));
     }
   }
 }
@@ -548,14 +553,36 @@ async function checkExtensionUpdates() {
   renderExtensions();
 }
 
-async function installExtension(ext) {
-  statusLine("Installing " + ext.name + "… (npm can take a minute)");
-  const rec = await send({ type: "bash", command: "pi install " + ext.src });
+async function installExtension(ext, isUpdate) {
+  statusLine((isUpdate ? "Updating " : "Installing ") + ext.name
+    + "… (npm can take a minute)");
+  const rec = await send({
+    type: "bash",
+    command: (isUpdate ? "pi update " : "pi install ") + ext.src,
+  });
   if (rec && rec.success !== false) {
+    extUpdates = {};
     window.picalmSend({ type: "request_extensions" });
-    statusLine("Installed " + ext.name + ".");
+    statusLine((isUpdate ? "Updated " : "Installed ") + ext.name + ".");
   } else {
-    statusLine("Install failed: " + ((rec && rec.error) || "unknown error"));
+    statusLine((isUpdate ? "Update " : "Install ") + "failed: "
+      + ((rec && rec.error) || "unknown error"));
+  }
+}
+
+// Packages go through `pi remove`; directory extensions are deleted on disk.
+async function removeExtension(src, isDir) {
+  const cmd = isDir
+    ? "rm -rf \"$HOME/.pi/agent/extensions/" + src + "\""
+    : "pi remove " + src;
+  statusLine("Removing " + src + "…");
+  const rec = await send({ type: "bash", command: cmd });
+  if (rec && rec.success !== false) {
+    extUpdates = {};
+    window.picalmSend({ type: "request_extensions" });
+    statusLine("Removed " + src + ".");
+  } else {
+    statusLine("Remove failed: " + ((rec && rec.error) || "unknown error"));
   }
 }
 
