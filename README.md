@@ -89,6 +89,10 @@ OAuth client.
 - **Model control.** Provider-grouped picker over every configured model
   (~77 across many providers) with a ✓ on the active one; "Edit models.json"
   opens it in your default editor; "Reload list" re-queries Pi.
+- **Skills management.** Settings → Skills lists every skill Pi discovered
+  (`~/.agents/skills`, `~/.pi/agent/skills`) with its frontmatter
+  description and an Open button for its SKILL.md; the list refreshes when
+  Settings opens.
 - **Google integration.** Email, calendar, drive, docs and sheets through
   `gws`, with version/upgrade state per brew app and a live token check.
 - **Dark theme first, fine-grained colors.** A high-contrast dark palette is

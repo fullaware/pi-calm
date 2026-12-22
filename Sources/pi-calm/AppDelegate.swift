@@ -219,6 +219,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         postToWeb("models", pi.modelsJSON)
         postToWeb("extensions", pi.extensionsInfoJSON())
         postToWeb("gws", pi.gwsInfoJSON())
+        postToWeb("skills", pi.skillsInfoJSON())
         // Autotest hook: exercise the folder-change chain without the panel.
         if let f = ProcessInfo.processInfo.environment["PICALM_FOLDER"] {
             pi.restart(in: URL(fileURLWithPath: f), freshSession: false)
@@ -367,6 +368,16 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "request_extensions":
                 delegate?.postToWeb("extensions",
                                     delegate?.pi.extensionsInfoJSON() ?? "{}")
+                return
+            case "request_skills":
+                delegate?.postToWeb("skills",
+                                    delegate?.pi.skillsInfoJSON() ?? "{}")
+                return
+            case "open_skill":
+                if let p = body["path"] as? String {
+                    NSWorkspace.shared.open(
+                        URL(fileURLWithPath: p))
+                }
                 return
             case "request_gws":
                 delegate?.postToWeb("gws",

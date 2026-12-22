@@ -60,6 +60,55 @@ public final class PiProcess {
         FileManager.default.isExecutableFile(atPath: piPath)
     }
 
+    /// Discovered skills: directories with a SKILL.md under the user skill
+    /// locations, with name/description from the frontmatter.
+    private func cleanFront(_ s: Substring) -> String {
+        s.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+    }
+
+    public func skillsInfoJSON() -> String {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        var seen = Set<String>()
+        var list: [[String: Any]] = []
+        for dir in [home.appendingPathComponent(".agents/skills"),
+                    home.appendingPathComponent(".pi/agent/skills")] {
+            guard let items = try? FileManager.default.contentsOfDirectory(
+                at: dir, includingPropertiesForKeys: nil) else { continue }
+            for item in items.sorted(by: {
+                $0.lastPathComponent < $1.lastPathComponent
+            }) {
+                let sk = item.appendingPathComponent("SKILL.md")
+                guard let text = try? String(contentsOf: sk,
+                                             encoding: .utf8) else { continue }
+                var name = item.lastPathComponent
+                var desc = ""
+                var inFront = false
+                for line in text.split(separator: "\n").prefix(60) {
+                    let t = String(line)
+                    if t.trimmingCharacters(in: .whitespaces) == "---" {
+                        if inFront { break }
+                        inFront = true
+                        continue
+                    }
+                    if !inFront { continue }
+                    if t.hasPrefix("name:") {
+                        name = cleanFront(t.dropFirst(5))
+                    } else if t.hasPrefix("description:") {
+                        desc = cleanFront(t.dropFirst(12))
+                    }
+                }
+                if seen.contains(name) { continue }
+                seen.insert(name)
+                list.append(["name": name, "desc": desc,
+                             "path": sk.path])
+            }
+        }
+        guard let raw = try? JSONSerialization.data(
+          withJSONObject: ["skills": list]) else { return "{}" }
+        return String(data: raw, encoding: .utf8) ?? "{}"
+    }
+
     public func gwsInfoJSON(full: Bool = false) -> String {
         let exists = FileManager.default.fileExists(atPath: gwsAuthFileURL.path)
         func has(_ name: String) -> Bool {

@@ -55,6 +55,14 @@ window.picalm = {
     }
   },
   version(v) { appVersion = v; },
+  skills(json) {
+    try {
+      skillsInfo = typeof json === "string" ? JSON.parse(json) : json;
+      renderSkills();
+    } catch (e) {
+      window.picalmSend({ type: "js_error", message: "skills: " + (e.stack || e) });
+    }
+  },
   doc(json) {
     try {
       const d = typeof json === "string" ? JSON.parse(json) : json;
@@ -215,6 +223,38 @@ function renderAssistant() {
   const meta = a.meta ? '<div class="msg-meta">' + esc(a.meta) + '</div>' : "";
   a.el.innerHTML = think + markdown(src) + meta;
   scrollDown();
+}
+
+// Skills: discovered SKILL.md directories, with an Open button per skill.
+let skillsInfo = { skills: [] };
+
+function renderSkills() {
+  const box = $("skills-items");
+  if (!box) return;
+  box.innerHTML = "";
+  const list = skillsInfo.skills || [];
+  $("skills-note").textContent = list.length
+    ? list.length + " skills discovered from ~/.agents/skills and "
+      + "~/.pi/agent/skills. Pi loads a skill's instructions when a task "
+      + "matches; Open shows its SKILL.md."
+    : "No skills discovered yet.";
+  for (const s of list) {
+    const row = document.createElement("div");
+    row.className = "gws-item";
+    const text = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "ext-name";
+    name.textContent = s.name;
+    const why = document.createElement("div");
+    why.className = "ext-desc";
+    why.textContent = s.desc || "—";
+    text.appendChild(name);
+    text.appendChild(why);
+    row.appendChild(text);
+    mkBtn(row, "Open", "", () =>
+      window.picalmSend({ type: "open_skill", path: s.path }));
+    box.appendChild(row);
+  }
 }
 
 // ---------------------------------------------------------------- doc panel
@@ -432,7 +472,9 @@ function openSettings() {
   renderColorGrid();
   renderGoogle();
   renderPi();
+  renderSkills();
   window.picalmSend({ type: "request_gws" });   // fresh versions/updates
+  window.picalmSend({ type: "request_skills" });
 }
 
 // The harness itself: version + ✓ when installed, official installer when not.
