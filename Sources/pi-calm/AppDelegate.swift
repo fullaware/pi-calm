@@ -248,6 +248,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func openModelsFile() {
         NSWorkspace.shared.open(pi.modelsFileURL)
     }
+
+    // Sessions record their folder; pick one and relaunch pi inside it.
+    // Used by the Chats panel button and the topbar folder label.
+    func pickFolder() {
+        debugLog("pickFolder")
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        // Start where the session already lives, not wherever macOS last was.
+        panel.directoryURL = pi.cwdURL
+        debugLog("pickFolder starts at \(panel.directoryURL?.path ?? "?")")
+        panel.begin { [weak self] resp in
+            guard let self, resp == .OK, let url = panel.url else { return }
+            self.pi.restart(in: url)
+            self.postToWeb("folder", jsString(url.path))
+        }
+    }
 }
 
 extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
@@ -303,6 +321,9 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "open_models_file":
                 delegate?.openModelsFile()
+                return
+            case "pick_folder":
+                delegate?.pickFolder()
                 return
             case "dbg":
                 debugLog(body["msg"] as? String ?? "")
