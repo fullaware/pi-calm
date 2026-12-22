@@ -265,6 +265,22 @@ function renderSkills() {
     ta.className = "skill-ta";
     ta.value = editingContent;
     ta.spellcheck = false;
+    // Highlighted <pre> behind a transparent textarea: same font metrics,
+    // synced on input and scroll.
+    const wrap = document.createElement("div");
+    wrap.className = "skill-editwrap";
+    const pre = document.createElement("pre");
+    pre.className = "skill-hl";
+    pre.setAttribute("aria-hidden", "true");
+    const sync = () => {
+      pre.innerHTML = highlight(ta.value, "md") + "\n";
+      pre.scrollTop = ta.scrollTop;
+      pre.scrollLeft = ta.scrollLeft;
+    };
+    ta.addEventListener("input", sync);
+    ta.addEventListener("scroll", sync);
+    wrap.appendChild(pre);
+    wrap.appendChild(ta);
     const bar = document.createElement("div");
     bar.className = "skill-bar";
     mkBtn(bar, "Save", "", () => {
@@ -274,9 +290,10 @@ function renderSkills() {
     });
     mkBtn(bar, "Cancel", "", () => { editingPath = null; renderSkills(); });
     row.appendChild(nm);
-    row.appendChild(ta);
+    row.appendChild(wrap);
     row.appendChild(bar);
     box.appendChild(row);
+    sync();
     return;
   }
   for (const s of list) {

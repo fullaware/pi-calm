@@ -369,11 +369,21 @@ button { font: inherit; }
 .del-icon { display: flex; align-items: center; padding: 6px 9px; }
 .skill-editor .skill-ta {
   width: 100%; min-height: 55vh; margin: 8px 0;
-  background: var(--panel); color: var(--text);
+  background: transparent; color: transparent;
+  caret-color: var(--text);
   border: 1px solid var(--tool-line); border-radius: 8px;
   padding: 10px 12px; font: 12.5px/1.5 ui-monospace, SFMono-Regular,
   Menlo, monospace;
   resize: vertical; box-sizing: border-box;
+}
+.skill-editwrap { position: relative; }
+.skill-editwrap .skill-hl {
+  position: absolute; inset: 0; margin: 8px 0; pointer-events: none;
+  overflow: hidden; background: var(--panel);
+  border: 1px solid var(--tool-line); border-radius: 8px;
+  padding: 10px 12px; font: 12.5px/1.5 ui-monospace, SFMono-Regular,
+  Menlo, monospace;
+  white-space: pre-wrap; overflow-wrap: break-word; color: var(--text);
 }
 .skill-bar { display: flex; gap: 8px; justify-content: flex-end; }
 .gws-ok { color: #3fb950; font-size: 18px; font-weight: 700; padding: 0 6px; }
