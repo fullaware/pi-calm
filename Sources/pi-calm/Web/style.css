@@ -422,9 +422,7 @@ pre.doc-code {
 body.skills-open #chat { display: none; }
 #skills-head {
   display: flex; align-items: center; gap: 12px;
-  /* the fixed topbar (folder + model) floats over this corner */
-  padding: 14px 290px 14px 20px;
-  border-bottom: 1px solid var(--tool-line);
+  padding: 14px 20px; border-bottom: 1px solid var(--tool-line);
 }
 #skills-head h2 { margin: 0; font-size: 18px; }
 #skills-head .hint { flex: 1; min-width: 0; }

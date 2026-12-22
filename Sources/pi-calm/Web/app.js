@@ -235,9 +235,14 @@ function renderSkills() {
   if (!box) return;
   box.innerHTML = "";
   const list = skillsInfo.skills || [];
-  $("skills-note").textContent = list.length
-    ? list.length + " skills — Manual = /skill:name, Auto-load = Pi invokes on a matching task."
+  // The count + legend scrolls with the list, as its first entry.
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = list.length
+    ? list.length + " skills — Manual = /skill:name, "
+      + "Auto-load = Pi invokes on a matching task."
     : "No skills discovered yet.";
+  box.appendChild(note);
   for (const s of list) {
     const row = document.createElement("div");
     row.className = "gws-item";
