@@ -358,41 +358,88 @@ function openSettings() {
 // kept at ~/.pi/agent/gws.auth.json.
 let gwsInfo = { exists: false, brew: true, gws: true, gcloud: true };
 
+// Google Integration rows: why each piece exists, its version, and a green
+// check when ready or an Install / Upgrade / Config button when not.
+// Shared row-button helper (extensions + Google Integration rows).
+const mkBtn = (row, text, cls, fn) => {
+  const btn = document.createElement("button");
+  btn.textContent = text;
+  if (cls) btn.className = cls;
+  if (fn) btn.addEventListener("click", fn);
+  row.appendChild(btn);
+  return btn;
+};
+
+const GWS_WHY = {
+  brew: "Package manager — installs the two below.",
+  "googleworkspace-cli":
+    "The gws CLI pi uses for email, calendar, drive, docs and sheets.",
+  "gcloud-cli":
+    "The gcloud SDK gws auth setup uses to create the GCP project and OAuth client.",
+};
+
 function renderGoogle() {
   const el = $("gws-status");
   if (!el) return;
-  const missing = [];
-  if (!gwsInfo.brew) missing.push("brew");
-  if (!gwsInfo.gws) missing.push("googleworkspace-cli");
-  if (!gwsInfo.gcloud) missing.push("gcloud-cli");
-  $("gws-install-row").hidden = missing.length === 0;
-  let text = (gwsInfo.exists
-      ? "Signed in — credentials at " + gwsInfo.authFile
-      : "Not signed in yet — run first-time setup, then sign in.");
-  if (gwsInfo.gws && gwsInfo.gcloud) {
-    const v = gwsInfo.versions || {};
-    const up = (gwsInfo.updates || []).join(", ");
-    text += "  googleworkspace-cli " + (v["googleworkspace-cli"] || "?")
-      + " · gcloud-cli " + (v["gcloud-cli"] || "?")
-      + (up ? " — updates: " + up : " — up to date.");
+  el.textContent = gwsInfo.exists
+    ? "Signed in — credentials at " + gwsInfo.authFile
+    : "Not signed in yet — run Config on gcloud-cli, then sign in below.";
+  const v = gwsInfo.versions || {};
+  const updates = gwsInfo.updates || [];
+  const outdated = (t) => updates.some((u) => u.startsWith(t));
+  const rows = [
+    ["brew", (gwsInfo.brewVersion || "").replace(/^Homebrew\s*/, ""),
+      gwsInfo.brew ? "ok" : { label: "Install",
+        cmd: "command -v brew >/dev/null"
+          + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
+          + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+          + "; eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
+          + " || /usr/local/bin/brew shellenv)\"" }],
+    ["googleworkspace-cli", v["googleworkspace-cli"],
+      !gwsInfo.gws ? { label: "Install", cmd: "brew install googleworkspace-cli" }
+      : outdated("googleworkspace-cli")
+        ? { label: "Upgrade", cmd: "brew upgrade googleworkspace-cli" }
+        : "ok"],
+    ["gcloud-cli", v["gcloud-cli"],
+      !gwsInfo.gcloud ? { label: "Install", cmd: "brew install --cask gcloud-cli" }
+      : !gwsInfo.exists
+        ? { label: "Config", cmd: "gws auth setup --login" }
+        : outdated("gcloud-cli")
+          ? { label: "Upgrade", cmd: "brew upgrade --cask gcloud-cli" }
+          : "ok"],
+  ];
+  const box = $("gws-items");
+  box.innerHTML = "";
+  for (const [token, ver, side] of rows) {
+    const row = document.createElement("div");
+    row.className = "gws-item";
+    const text = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "ext-name";
+    name.textContent = token;
+    if (ver) {
+      const sv = document.createElement("span");
+      sv.className = "gws-ver";
+      sv.textContent = "  " + ver;
+      name.appendChild(sv);
+    }
+    const why = document.createElement("div");
+    why.className = "ext-desc";
+    why.textContent = GWS_WHY[token];
+    text.appendChild(name);
+    text.appendChild(why);
+    row.appendChild(text);
+    if (side === "ok") {
+      const ok = document.createElement("span");
+      ok.className = "gws-ok";
+      ok.textContent = "✓";
+      row.appendChild(ok);
+    } else {
+      mkBtn(row, side.label, "", () => gwsCommand(side.cmd, side.label));
+    }
+    box.appendChild(row);
   }
-  if (missing.length) {
-    text += "  Missing: " + missing.join(", ")
-      + (gwsInfo.brew ? "" : " (the button installs Homebrew first).")
-      + " — install them with the button.";
-  }
-  el.textContent = text;
 }
-
-$("gws-install").addEventListener("click", () =>
-  gwsCommand("command -v brew >/dev/null"
-    + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
-    + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\";"
-    + " eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
-    + " || /usr/local/bin/brew shellenv)\";"
-    + " command -v gws >/dev/null || brew install googleworkspace-cli;"
-    + " command -v gcloud >/dev/null || brew install --cask gcloud-cli",
-  "Installing brew + gws + gcloud"));
 
 async function gwsCommand(command, label) {
   statusLine(label + "… (browser consent may open)");
@@ -601,14 +648,6 @@ function renderExtensions() {
     div.appendChild(left);
     box.appendChild(div);
     return div;
-  };
-  const mkBtn = (row, text, cls, fn) => {
-    const btn = document.createElement("button");
-    btn.textContent = text;
-    if (cls) btn.className = cls;
-    if (fn) btn.addEventListener("click", fn);
-    row.appendChild(btn);
-    return btn;
   };
   for (const ext of EXTENSIONS) {
     const row = mkRow(ext.name, ext.desc);

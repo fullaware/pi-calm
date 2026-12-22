@@ -72,6 +72,8 @@ public final class PiProcess {
             // One brew call: installed vs latest per token, for formula and
             // cask alike (auto-update casks stay "outdated" in brew outdated
             // but still gain a newer tap version).
+            obj["brewVersion"] = brewRun(["--version"])
+                .split(separator: "\n").first.map(String.init) ?? ""
             var versions: [String: String] = [:]
             var updates: [String] = []
             let infoOut = brewRun([
