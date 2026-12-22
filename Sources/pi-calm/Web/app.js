@@ -48,7 +48,6 @@ window.picalm = {
   },
   folder(path) {
     // pi relaunched in a new working folder: reset the view and label it.
-    $("folder-path").textContent = path;
     const cl = $("cwd-label");
     if (cl) cl.textContent = path.split("/").filter(Boolean).pop() || path;
     messagesEl.innerHTML = "";
@@ -621,7 +620,6 @@ $("new-chat").addEventListener("click", async () => {
   const rec = await send({ type: "get_state" });
   if (rec && rec.success && rec.data) {
     setModelLabel(rec.data.model);
-    $("folder-path").textContent = rec.data.cwd || "";
     const cl = $("cwd-label");
     if (cl && rec.data.cwd) {
       cl.textContent = rec.data.cwd.split("/").filter(Boolean).pop();
