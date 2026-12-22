@@ -431,7 +431,9 @@ $( "model-select").addEventListener("change", async () => {
 function setModelLabel(model) {
   if (!model) return;
   activeModelId = model.id;
-  // The topbar select IS the label; keep it on the active model.
+  const ml = $("model-label");
+  if (ml) ml.textContent = model.name || model.id;
+  // Keep the Settings select on the active model too.
   const sel = $("model-select");
   if (sel) {
     for (const o of sel.options) if (o.value === model.id) sel.value = model.id;
@@ -671,6 +673,7 @@ $("pick-folder").addEventListener("click", () => {
 $("cwd-wrap").addEventListener("click", () => {
   window.picalmSend({ type: "pick_folder" });
 });
+$("model-label").addEventListener("click", openSettings);
 $("font-scale").addEventListener("input", () => {
   const pct = Number($("font-scale").value);
   $("font-scale-val").textContent = pct + "%";

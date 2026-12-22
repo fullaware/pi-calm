@@ -307,6 +307,12 @@ body {
 #cwd-wrap:hover { color: var(--text); background: var(--panel); }
 #cwd-icon { flex: none; }
 #font-scale { accent-color: var(--accent); width: 160px; }
+/* Topbar model label: looks like text, opens Settings' model selector. */
+#model-label {
+  color: var(--text-dim); font-size: 12px; margin-right: 10px;
+  align-self: center; cursor: pointer; border-radius: 6px; padding: 4px 6px;
+}
+#model-label:hover { color: var(--text); background: var(--panel); }
 #pick-folder {
   background: var(--panel); color: var(--text); border: 1px solid var(--tool-line);
   border-radius: 8px; padding: 6px 16px; cursor: pointer; font: inherit;
