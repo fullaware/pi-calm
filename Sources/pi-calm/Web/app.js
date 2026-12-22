@@ -63,6 +63,15 @@ window.picalm = {
       window.picalmSend({ type: "js_error", message: "skills: " + (e.stack || e) });
     }
   },
+  skill_content(json) {
+    try {
+      const d = typeof json === "string" ? JSON.parse(json) : json;
+      editingContent = d.content || "";
+      renderSkills();
+    } catch (e) {
+      window.picalmSend({ type: "js_error", message: "skill_content: " + (e.stack || e) });
+    }
+  },
   doc(json) {
     try {
       const d = typeof json === "string" ? JSON.parse(json) : json;
@@ -229,6 +238,8 @@ function renderAssistant() {
 // /skill:name; Auto-load = Pi invokes when a task matches. Edits and deletes
 // restart Pi so the new skill set takes effect.
 let skillsInfo = { skills: [] };
+let editingPath = null;
+let editingContent = "";
 
 function renderSkills() {
   const box = $("skills-items");
@@ -243,6 +254,31 @@ function renderSkills() {
       + "Auto-load = Pi invokes on a matching task."
     : "No skills discovered yet.";
   box.appendChild(note);
+  // Built-in editor: one skill's SKILL.md in a textarea with Save/Cancel.
+  if (editingPath) {
+    const row = document.createElement("div");
+    row.className = "skill-editor";
+    const nm = document.createElement("div");
+    nm.className = "ext-name";
+    nm.textContent = editingPath.split("/").slice(-2, -1)[0] || editingPath;
+    const ta = document.createElement("textarea");
+    ta.className = "skill-ta";
+    ta.value = editingContent;
+    ta.spellcheck = false;
+    const bar = document.createElement("div");
+    bar.className = "skill-bar";
+    mkBtn(bar, "Save", "", () => {
+      window.picalmSend({ type: "set_skill_content",
+        path: editingPath, content: ta.value });
+      editingPath = null;
+    });
+    mkBtn(bar, "Cancel", "", () => { editingPath = null; renderSkills(); });
+    row.appendChild(nm);
+    row.appendChild(ta);
+    row.appendChild(bar);
+    box.appendChild(row);
+    return;
+  }
   for (const s of list) {
     const row = document.createElement("div");
     row.className = "gws-item";
@@ -263,16 +299,30 @@ function renderSkills() {
     text.appendChild(why);
     row.appendChild(text);
     mkBtn(row, s.manual ? "Manual" : "Auto-load", "", () => {
+      // Flip to the other mode: currently auto → make manual, and vice
+      // versa. (Sending !s.manual wrote an explicit auto over a default
+      // auto — a visible no-op.)
       window.picalmSend({ type: "set_skill_mode",
-        path: s.path, auto: !s.manual });
+        path: s.path, auto: s.manual });
     });
-    mkBtn(row, "Open", "", () =>
-      window.picalmSend({ type: "open_skill", path: s.path }));
-    mkBtn(row, "Remove", "", () => {
+    mkBtn(row, "Edit", "", () => {
+      editingPath = s.path;
+      editingContent = "";
+      renderSkills();
+      window.picalmSend({ type: "read_skill", path: s.path });
+    });
+    const del = document.createElement("button");
+    del.className = "del-icon";
+    del.title = "Delete this skill";
+    del.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13"'
+      + ' aria-hidden="true"><path fill="currentColor"'
+      + ' d="M6 1h4v2h5v2H1V3h5V1zM3.2 6h9.6l-.9 9H4.1l-.9-9z"/></svg>';
+    del.addEventListener("click", () => {
       if (confirm("Delete skill " + s.name + "?")) {
         window.picalmSend({ type: "delete_skill", path: s.path });
       }
     });
+    row.appendChild(del);
     box.appendChild(row);
   }
 }

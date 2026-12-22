@@ -366,6 +366,16 @@ button { font: inherit; }
 }
 .gws-item > div:first-child { flex: 1 1 140px; min-width: 0; }
 .gws-item button { flex: 0 0 auto; }
+.del-icon { display: flex; align-items: center; padding: 6px 9px; }
+.skill-editor .skill-ta {
+  width: 100%; min-height: 55vh; margin: 8px 0;
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--tool-line); border-radius: 8px;
+  padding: 10px 12px; font: 12.5px/1.5 ui-monospace, SFMono-Regular,
+  Menlo, monospace;
+  resize: vertical; box-sizing: border-box;
+}
+.skill-bar { display: flex; gap: 8px; justify-content: flex-end; }
 .gws-ok { color: #3fb950; font-size: 18px; font-weight: 700; padding: 0 6px; }
 .gws-ver { color: var(--text-dim); font-weight: 400; }
 /* Doc side panel: rendered / code views of .md and .html assets. */

@@ -381,6 +381,30 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 delegate?.postToWeb("skills",
                                     delegate?.pi.skillsInfoJSON() ?? "{}")
                 return
+            case "read_skill":
+                if let p = body["path"] as? String {
+                    let url = URL(fileURLWithPath:
+                        (p as NSString).expandingTildeInPath)
+                    if let text = try? String(contentsOf: url,
+                                              encoding: .utf8),
+                       let raw = try? JSONSerialization.data(withJSONObject: [
+                         "path": p, "content": text,
+                       ]),
+                       let json = String(data: raw, encoding: .utf8) {
+                        delegate?.postToWeb("skill_content", json)
+                    }
+                }
+                return
+            case "set_skill_content":
+                if let p = body["path"] as? String,
+                   let c = body["content"] as? String {
+                    let url = URL(fileURLWithPath:
+                        (p as NSString).expandingTildeInPath)
+                    try? c.write(to: url, atomically: true,
+                                 encoding: .utf8)
+                }
+                delegate?.restartPi()
+                return
             case "open_skill":
                 if let p = body["path"] as? String {
                     NSWorkspace.shared.open(
