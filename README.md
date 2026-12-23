@@ -29,7 +29,8 @@ sessions — because it *is* Pi. The app just removes the terminal.
 
 ## Install
 
-Requires macOS and a Swift toolchain (Xcode or Command Line Tools) to build.
+Requires macOS on Apple Silicon — builds and release tags are `-arm64` only —
+and a Swift toolchain (Xcode or Command Line Tools) to build.
 Everything else the app can install for you.
 
 ```sh
@@ -81,11 +82,13 @@ OAuth client.
   On launch the app resumes the most recent session *of the selected folder*;
   choosing a new folder continues that folder's last session instead of
   starting cold.
-- **Extension installer.** The ⚒ panel lists the recommended pi.dev
-  extensions with plain-English reasons, real installed versions read from
-  disk, an automatic npm update check (↑ vNext button when newer), Remove for
-  packages and directory extensions, plus a "your other extensions" section
-  for everything else pi loads. Deletion asks first.
+- **Extension installer.** The ⚒ rail icon opens a full-width Extensions
+  page (like Skills): the recommended pi.dev extensions with plain-English
+  reasons, real installed versions read from disk, an automatic npm update
+  check (↑ vNext button when newer), Remove for packages and directory
+  extensions, plus a "your other extensions" section for everything else pi
+  loads. Deletion asks first; installs and removals reload pi so the new set
+  is live.
 - **Model control.** Provider-grouped picker over every configured model
   (~77 across many providers) with a ✓ on the active one; "Edit models.json"
   opens it in your default editor; "Reload list" re-queries Pi.

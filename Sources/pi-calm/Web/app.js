@@ -1092,7 +1092,7 @@ let extInfo = { packages: [], versions: {}, dirs: [] };
 let extUpdates = {};   // src -> newer version available
 
 function renderExtensions() {
-  const box = $("ext-list");
+  const box = $("ext-items");
   if (!box) return;          // markup without the panel
   box.innerHTML = "";
   const installedPkg = new Set(extInfo.packages);
@@ -1183,6 +1183,8 @@ async function installExtension(ext, isUpdate) {
   if (rec && rec.success !== false) {
     extUpdates = {};
     window.picalmSend({ type: "request_extensions" });
+    // pi loads extensions at startup: reload so the change takes effect.
+    window.picalmSend({ type: "restart_pi" });
     statusLine((isUpdate ? "Updated " : "Installed ") + ext.name + ".");
   } else {
     statusLine((isUpdate ? "Update " : "Install ") + "failed: "
@@ -1201,6 +1203,7 @@ async function removeExtension(src, isDir) {
   if (rec && rec.success !== false) {
     extUpdates = {};
     window.picalmSend({ type: "request_extensions" });
+    window.picalmSend({ type: "restart_pi" });
     statusLine("Removed " + src + ".");
   } else {
     statusLine("Remove failed: " + ((rec && rec.error) || "unknown error"));
@@ -1260,10 +1263,8 @@ function setSideMode(mode) {
   sb.dataset.mode = mode;
   sb.classList.toggle("expanded", !wasOpen);
   $("sessions-open").classList.toggle("active", !wasOpen && mode === "sessions");
-  $("ext-open").classList.toggle("active", !wasOpen && mode === "ext");
   if (wasOpen) return;
   if (mode === "sessions") loadSessionList();
-  else { renderExtensions(); checkExtensionUpdates(); }
 }
 
 // Used by the autotest hook (PICALM_OPEN=sessions).
@@ -1476,7 +1477,21 @@ function addUserlessAssistant(text) {
 }
 
 $("sessions-open").addEventListener("click", () => setSideMode("sessions"));
-$("ext-open").addEventListener("click", () => setSideMode("ext"));
+
+// Extensions live on a full-width page like Skills; the rail icon toggles it.
+$("ext-open").addEventListener("click", () => {
+  if (document.body.classList.contains("ext-open")) { closeExt(); return; }
+  document.body.classList.add("ext-open");
+  $("ext-page").classList.remove("hidden");
+  $("ext-open").classList.add("active");
+  window.picalmSend({ type: "request_extensions" });
+});
+function closeExt() {
+  document.body.classList.remove("ext-open");
+  $("ext-page").classList.add("hidden");
+  $("ext-open").classList.remove("active");
+}
+$("ext-close").addEventListener("click", closeExt);
 $("pick-folder").addEventListener("click", () => {
   window.picalmSend({ type: "pick_folder" });
 });

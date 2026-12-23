@@ -281,7 +281,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   let assets = o["assets"] as? [[String: Any]],
                   let zip = assets.first?["browser_download_url"] as? String
             else { return }
-            let ver = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+            var ver = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+            // Tags carry an arch suffix (v1.2.3-arm64); compare bare versions.
+            ver = ver.components(separatedBy: "-").first ?? ver
             let current = Bundle.main.object(
               forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
             let raw = try? JSONSerialization.data(withJSONObject: [
