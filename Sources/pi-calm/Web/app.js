@@ -378,6 +378,8 @@ $("skills-open").addEventListener("click", () => {
     closeSkills();
     return;
   }
+  closeSessions();
+  closeExt();
   document.body.classList.add("skills-open");
   $("skills-page").classList.remove("hidden");
   $("skills-open").classList.add("active");
@@ -1255,6 +1257,9 @@ PYEOF`;
 // Sessions live on a full-width page like Skills and Extensions; the rail
 // icon toggles it.
 function openSessionsPage() {
+  // One full-width page at a time — opening a page closes the others.
+  closeExt();
+  closeSkills();
   document.body.classList.add("sessions-open");
   $("sessions-page").classList.remove("hidden");
   $("sessions-open").classList.add("active");
@@ -1469,6 +1474,8 @@ $("sessions-close").addEventListener("click", closeSessions);
 // Extensions live on a full-width page like Skills; the rail icon toggles it.
 $("ext-open").addEventListener("click", () => {
   if (document.body.classList.contains("ext-open")) { closeExt(); return; }
+  closeSessions();
+  closeSkills();
   document.body.classList.add("ext-open");
   $("ext-page").classList.remove("hidden");
   $("ext-open").classList.add("active");
