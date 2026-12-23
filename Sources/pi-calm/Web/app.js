@@ -75,8 +75,9 @@ window.picalm = {
   doc(json) {
     try {
       const d = typeof json === "string" ? JSON.parse(json) : json;
-      setDoc({ kind: /\.html?$/i.test(d.path || "") ? "html" : "md",
-        content: d.content, name: d.name, path: d.path });
+      const kind = /\.html?$/i.test(d.path || "") ? "html" : "md";
+      setDoc({ kind, content: d.content,
+        name: docLabel(d.path || null, d.content, kind) });
     } catch (e) {
       window.picalmSend({ type: "js_error", message: "doc: " + (e.stack || e) });
     }
@@ -451,12 +452,30 @@ $("doc-close").addEventListener("click", () => {
   docState = null; $("doc").classList.add("hidden");
 });
 
-// Chips inside chat messages open their asset in the panel.
+// Chips inside chat messages open their asset in the panel. The name comes
+// from a file path in the message, else the page's <title>.
+function docLabel(path, content, kind) {
+  const base = path ? path.split("/").pop() : "";
+  if (base) {
+    const folder = path.slice(0, path.length - base.length - 1);
+    return base + (folder ? " — " + folder : "");
+  }
+  if (kind === "html") {
+    const t = (content || "").match(/<title>([^<]*)<\/title>/i);
+    if (t && t[1].trim()) return t[1].trim();
+  }
+  return kind === "html" ? "untitled.html" : "untitled.md";
+}
+
 document.addEventListener("click", (e) => {
   const chip = e.target.closest(".doc-chip");
   if (!chip) return;
-  setDoc({ kind: chip.dataset.kind,
-    content: decodeURIComponent(chip.dataset.enc), name: null });
+  const content = decodeURIComponent(chip.dataset.enc);
+  const kind = chip.dataset.kind;
+  const msg = chip.closest(".msg");
+  const m = (msg ? msg.textContent : "")
+    .match(/[^\s"']+[~\w.-]*\.(md|markdown|html?)\b/i);
+  setDoc({ kind, content, name: docLabel(m ? m[0] : null, content, kind) });
 });
 
 function touchDelta() {
