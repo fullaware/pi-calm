@@ -1252,41 +1252,25 @@ for f in files:
     print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov]))
 PYEOF`;
 
-let sideMode = "sessions";
-
-// Expand the rail into the sessions or extensions panel; clicking the active
-// mode collapses it again.
-function setSideMode(mode) {
-  const sb = $("sidebar");
-  const wasOpen = sb.classList.contains("expanded") && sideMode === mode;
-  sideMode = mode;
-  sb.dataset.mode = mode;
-  sb.classList.toggle("expanded", !wasOpen);
-  $("sessions-open").classList.toggle("active", !wasOpen && mode === "sessions");
-  if (wasOpen) return;
-  if (mode === "sessions") loadSessionList();
+// Sessions live on a full-width page like Skills and Extensions; the rail
+// icon toggles it.
+function openSessionsPage() {
+  document.body.classList.add("sessions-open");
+  $("sessions-page").classList.remove("hidden");
+  $("sessions-open").classList.add("active");
+  loadSessionList();
+}
+function closeSessions() {
+  document.body.classList.remove("sessions-open");
+  $("sessions-page").classList.add("hidden");
+  $("sessions-open").classList.remove("active");
 }
 
 // Used by the autotest hook (PICALM_OPEN=sessions).
 function openSessions() {
-  const sb = $("sidebar");
-  if (sb.classList.contains("expanded") && sideMode === "sessions") loadSessionList();
-  else setSideMode("sessions");
+  if (document.body.classList.contains("sessions-open")) loadSessionList();
+  else openSessionsPage();
 }
-
-function collapseSide() {
-  const sb = $("sidebar");
-  sb.classList.remove("expanded");
-  $("sessions-open").classList.remove("active");
-  $("ext-open").classList.remove("active");
-}
-
-// Clicking anywhere outside the rail collapses it.
-document.addEventListener("click", (e) => {
-  if (!$("sidebar").classList.contains("expanded")) return;
-  if (e.target.closest("#sidebar")) return;
-  collapseSide();
-});
 
 // On launch, resume the most recent chat: same scan as the ☰ panel, newest
 // entry wins; switchTo replays its history into the chat.
@@ -1476,7 +1460,11 @@ function addUserlessAssistant(text) {
   renderAssistant();
 }
 
-$("sessions-open").addEventListener("click", () => setSideMode("sessions"));
+$("sessions-open").addEventListener("click", () => {
+  if (document.body.classList.contains("sessions-open")) closeSessions();
+  else openSessionsPage();
+});
+$("sessions-close").addEventListener("click", closeSessions);
 
 // Extensions live on a full-width page like Skills; the rail icon toggles it.
 $("ext-open").addEventListener("click", () => {
