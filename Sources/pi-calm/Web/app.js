@@ -55,6 +55,14 @@ window.picalm = {
     }
   },
   version(v) { appVersion = v; },
+  update(json) {
+    try {
+      updateInfo = typeof json === "string" ? JSON.parse(json) : json;
+      renderUpdate();
+    } catch (e) {
+      window.picalmSend({ type: "js_error", message: "update: " + (e.stack || e) });
+    }
+  },
   skills(json) {
     try {
       skillsInfo = typeof json === "string" ? JSON.parse(json) : json;
@@ -925,8 +933,32 @@ function openHelp() {
   }
   $("help-version").textContent = appVersion
     ? "pi-calm " + appVersion : "";
+  window.picalmSend({ type: "request_update" });
+  renderUpdate();
   $("help").classList.remove("hidden");
 }
+
+// Self-update row: the GitHub release check answers asynchronously.
+let updateInfo = { available: false };
+function renderUpdate() {
+  const note = $("help-update-note");
+  const btn = $("help-update-btn");
+  if (!note) return;
+  if (updateInfo.available) {
+    note.textContent = "pi-calm " + updateInfo.version + " on GitHub — "
+      + "this install is older.";
+    btn.classList.remove("hidden");
+  } else {
+    note.textContent = "Up to date.";
+    btn.classList.add("hidden");
+  }
+}
+$("help-update-btn").addEventListener("click", () => {
+  if (updateInfo.url) {
+    $("help-update-note").textContent = "Updating… the app relaunches.";
+    window.picalmSend({ type: "update_app", url: updateInfo.url });
+  }
+});
 function closeHelp() { $("help").classList.add("hidden"); }
 
 // Clicking the dimmed backdrop (not the card) closes the modal.

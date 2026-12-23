@@ -225,6 +225,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pi.restart(in: URL(fileURLWithPath: f), freshSession: false)
             postToWeb("folder", jsString(f))
         }
+        // A previous self-update left its bundle aside; reclaim the name.
+        try? FileManager.default.removeItem(
+          atPath: Bundle.main.bundlePath + ".old")
+        checkUpdate()
         // Version stamp for the Help modal.
         var ver = Bundle.main.object(
           forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -260,6 +264,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pi.restart(in: pi.cwdURL)
         postToWeb("folder", jsString(pi.cwdURL.path))
         postToWeb("skills", pi.skillsInfoJSON())
+    }
+
+    // ---- self-update from GitHub releases -------------------------------
+
+    /// Latest release tag + zip URL; pushes an "update" event to the UI.
+    func checkUpdate() {
+        guard let url = URL(string:
+          "https://api.github.com/repos/fullaware/pi-calm/releases/latest")
+        else { return }
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            guard let self, let data,
+                  let o = (try? JSONSerialization.jsonObject(
+                    with: data)) as? [String: Any],
+                  let tag = o["tag_name"] as? String,
+                  let assets = o["assets"] as? [[String: Any]],
+                  let zip = assets.first?["browser_download_url"] as? String
+            else { return }
+            let ver = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+            let current = Bundle.main.object(
+              forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            let raw = try? JSONSerialization.data(withJSONObject: [
+                "available": ver != current, "version": ver, "url": zip,
+            ])
+            DispatchQueue.main.async {
+                self.postToWeb("update",
+                               raw.flatMap { String(data: $0, encoding: .utf8) } ?? "{}")
+            }
+        }.resume()
+    }
+
+    /// Download the release zip, swap it over the running bundle, relaunch.
+    func applyUpdate(url: String) {
+        let app = Bundle.main.bundlePath
+        let dir = "/tmp/picalm-update"
+        let sh = """
+        rm -rf "\(dir)" "\(app).old" && mkdir -p "\(dir)" && \
+        curl -fsSL -o "\(dir)/pi-calm.zip" "\(url)" && \
+        unzip -qo "\(dir)/pi-calm.zip" -d "\(dir)" && \
+        mv "\(app)" "\(app).old" && \
+        cp -R "\(dir)/pi-calm.app" "\(app)" && \
+        open "\(app)"
+        """
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        p.arguments = ["-l", "-c", sh]
+        guard (try? p.run()) != nil else { return }
+        // The fresh instance starts under `open`; this one retires.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { NSApp.terminate(nil) }
     }
 
     func applyTheme() {
@@ -446,6 +498,12 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "request_gws":
                 delegate?.postToWeb("gws",
                                     delegate?.pi.gwsInfoJSON(full: true) ?? "{}")
+                return
+            case "request_update":
+                delegate?.checkUpdate()
+                return
+            case "update_app":
+                if let u = body["url"] as? String { delegate?.applyUpdate(url: u) }
                 return
             case "restart_pi":
                 // pi appeared after install: bring it up in the current folder
