@@ -18,11 +18,11 @@ function inline(s) {
       (_, c) => '<code class="doc-path" data-path="' + c + '">' + c + "</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
-      '<a href="$2" target="_blank">$1</a>')
-    // Local .md/.html links open in the viewer, not the browser.
+    // Local .md/.html links (also http(s)/file:// ones) open in the viewer.
     .replace(/\[([^\]]+)\]\(([^)\s]+\.(?:md|markdown|html?))\)/gi,
-      '<a href="$2" class="doc-link" data-path="$2">$1</a>');
+      '<a href="$2" class="doc-link" data-path="$2">$1</a>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
+      '<a href="$2" target="_blank">$1</a>');
 }
 
 function markdown(src) {

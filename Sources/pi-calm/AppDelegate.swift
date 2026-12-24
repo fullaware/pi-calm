@@ -500,7 +500,10 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
                 "path": url.path, "name": url.lastPathComponent,
                 "content": content, "url": url.absoluteString,
               ]),
-              let json = String(data: raw, encoding: .utf8) else { return }
+              let json = String(data: raw, encoding: .utf8) else {
+            postToWeb("status", "\"Couldn't open \(url.absoluteString)\"")
+            return
+        }
         postToWeb("doc", json)
     }
 
@@ -712,12 +715,22 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 // Read a .md / .html asset so the side panel can show it;
                 // relative paths resolve against the session folder.
                 if let path = body["path"] as? String {
-                    let ext = (path as NSString).expandingTildeInPath
                     let cwd = delegate?.pi.cwdURL
                         ?? FileManager.default.homeDirectoryForCurrentUser
-                    let url = ext.hasPrefix("/")
-                        ? URL(fileURLWithPath: ext)
-                        : cwd.appendingPathComponent(ext)
+                    let url: URL
+                    // Test prefixes on the raw path: expandingTildeInPath
+                    // collapses file:/// to file:/ and would fool the checks.
+                    if path.hasPrefix("file://") {
+                        url = URL(fileURLWithPath: String(
+                            path.dropFirst("file://".count)))
+                    } else if path.hasPrefix("http") {
+                        url = URL(string: path) ?? URL(fileURLWithPath: path)
+                    } else if path.hasPrefix("/") || path.hasPrefix("~") {
+                        url = URL(fileURLWithPath:
+                            (path as NSString).expandingTildeInPath)
+                    } else {
+                        url = cwd.appendingPathComponent(path)
+                    }
                     delegate?.postDoc(url)
                 }
                 return
