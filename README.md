@@ -54,15 +54,16 @@ First launch:
    master checkbox and two detail cards — *pi & its extensions* and
    *Homebrew & its apps*. "Install selected" runs the official pi.dev
    installer (`curl -fsSL https://pi.dev/install.sh | sh`), `pi install` for
-   each recommended extension, and Homebrew + `googleworkspace-cli` +
-   `gcloud-cli` when chosen, then restarts Pi and replays your last chat.
+   each recommended extension, and Homebrew + `googleworkspace-cli` when
+   chosen, then restarts Pi and replays your last chat.
 2. **Settings → Google integration** shows the version of each piece
-   (Homebrew, googleworkspace-cli, gcloud-cli) with a green ✓ when ready, or
-   Install / Upgrade / Config buttons otherwise. Credentials stay in gws's
-   own store (`~/.config/gws/`); "Sign in / re-authorise" opens Google's
-   consent page and refreshes it there. The status line proves the
-   token with a live API call ("Signed in as you@…") instead of trusting a
-   file's existence.
+   (Homebrew, googleworkspace-cli) with a green ✓ when ready, or
+   Install / Upgrade buttons otherwise. Credentials stay in gws's own store
+   (`~/.config/gws/`); the OAuth client ships inside the app, so even a
+   fresh machine signs in without gcloud — "Sign in / re-authorise" opens
+   Google's consent page and refreshes the token in place. The status line
+   proves the token with a live API call ("Signed in as you@…") instead of
+   trusting a file's existence.
 3. Everything else (colors, text size, model, extensions) is in Settings;
    the rail's **?** opens Help with starter questions and a FAQ.
 

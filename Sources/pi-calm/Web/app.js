@@ -867,8 +867,6 @@ function renderGoogle() {
   const box = $("gws-items");
   box.innerHTML = "";
   renderGwsServices();
-  // gcloud only matters before credentials exist; hide it afterwards.
-  $("gws-setup").classList.toggle("hidden", gwsInfo.exists);
   for (const [token, ver, side] of rows) {
     const row = document.createElement("div");
     row.className = "gws-item";
@@ -943,10 +941,6 @@ const gwsOpenUrl = "for i in $(seq 40); do grep -qE 'https://accounts'"
   + " u=\"$(grep -oE 'https://accounts[^ ]*' /tmp/gws-login.log | head -1)\";"
   + " [ -n \"$u\" ] && open \"$u\";";
 
-$("gws-setup").addEventListener("click", () =>
-  gwsCommand("gws auth setup --login > /tmp/gws-login.log 2>&1 & LP=$!; "
-    + gwsOpenUrl + " wait $LP || { echo --- gws log --- >&2;"
-    + " tail -6 /tmp/gws-login.log >&2; };", "Google setup"));
 $("gws-login").addEventListener("click", () =>
   gwsCommand("gws auth login -s " + [...gwsSvcSet].join(",")
     + " > /tmp/gws-login.log 2>&1 & LP=$!; "

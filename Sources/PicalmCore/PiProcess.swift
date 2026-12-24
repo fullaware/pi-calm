@@ -120,6 +120,19 @@ public final class PiProcess {
         return String(data: raw, encoding: .utf8) ?? "{}"
     }
 
+    /// Seed gws's OAuth client from the bundle on machines that never ran
+    /// `gws auth setup`, so sign-in works without gcloud.
+    public func seedGwsClientSecret() {
+        let dest = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".config/gws/client_secret.json")
+        guard !FileManager.default.fileExists(atPath: dest.path) else { return }
+        guard let src = Bundle.main.url(forResource: "client_secret",
+                                        withExtension: "json") else { return }
+        try? FileManager.default.createDirectory(
+          at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.copyItem(at: src, to: dest)
+    }
+
     public func gwsInfoJSON(full: Bool = false) -> String {
         let exists = FileManager.default.fileExists(atPath: gwsAuthFileURL.path)
         func has(_ name: String) -> Bool {

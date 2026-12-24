@@ -16,6 +16,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 BIN=$(swift build --show-bin-path -c release)
 cp "$BIN/pi-calm" "$APP/Contents/MacOS/pi-calm"
 cp -R Sources/pi-calm/Web "$APP/Contents/Resources/Web"
+# The OAuth client ships in the bundle but not in git (push protection);
+# builds on machines without one simply seed nothing.
+[ -f "$HOME/.config/gws/client_secret.json" ] \
+  && cp "$HOME/.config/gws/client_secret.json" "$APP/Contents/Resources/" \
+  || true
 iconutil -c icns -o "$APP/Contents/Resources/PiCalm.icns" logo.iconset
 # SPM resource bundles land next to the executable in .build; copy the one
 # this target produces so Bundle.main can find index.html either way.

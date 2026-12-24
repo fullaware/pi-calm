@@ -56,6 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pi.onLine = { [weak self] line in
             DispatchQueue.main.async { self?.postToWeb("pi", line) }
         }
+        // A machine that never ran `gws auth setup` gets the bundled OAuth
+        // client, so sign-in needs no gcloud.
+        pi.seedGwsClientSecret()
         pi.start()
 
         applyTheme()
