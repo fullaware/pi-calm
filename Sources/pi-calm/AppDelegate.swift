@@ -215,6 +215,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
+        // The startup applyTheme ran against about:blank; set the theme
+        // attribute now that the document exists.
+        applyTheme()
         postToWeb("theme", theme.json)
         // Label the topbar folder; get_state doesn't carry cwd.
         postToWeb("folder", jsString(pi.cwdURL.path))
