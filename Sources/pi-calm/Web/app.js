@@ -629,7 +629,8 @@ function histMove(dir) {
 }
 
 async function submit(preset) {
-  const text = (preset ?? input.value).trim();
+  // The click listener may hand us a MouseEvent; only a string is a preset.
+  const text = (typeof preset === "string" ? preset : input.value).trim();
   if (!text || busy) return;
   inputHistory.push(text);
   historyIdx = -1;
@@ -650,7 +651,7 @@ async function submit(preset) {
   if (rec && rec.success === false) statusLine(rec.error || "Prompt rejected.");
 }
 
-$("send").addEventListener("click", submit);
+$("send").addEventListener("click", () => submit());
 $("stop").addEventListener("click", async () => {
   await send({ type: "abort" });
 });
