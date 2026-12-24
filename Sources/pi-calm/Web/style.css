@@ -309,7 +309,7 @@ body {
 /* Session picker */
 .session-item {
   position: relative;
-  background: var(--bg); border-radius: 10px; padding: 10px 14px;
+  background: var(--card); border-radius: 10px; padding: 10px 14px;
   margin: 6px 0; cursor: pointer; color: var(--text);
 }
 .session-item:hover { box-shadow: inset 0 0 0 1px var(--accent); }
@@ -443,6 +443,7 @@ pre.doc-code {
   --hl-tag: #89b4fa;
   --hl-attr: #f9e2af;
   --skill-ink: #f9e2af;
+  --card: #3b3b3b;
   --hl-str: #a6e3a1;
   --hl-kw: #cba6f7;
   --hl-head: #f5c2e7;
@@ -452,6 +453,7 @@ pre.doc-code {
   --hl-tag: #1e66f5;
   --hl-attr: #92400e;   /* dark amber: skills + code attrs on white need weight */
   --skill-ink: #431407; /* deep rust: darker than amber-800/900, still warm */
+  --card: #ebebe9;
   --hl-str: #40a02b;
   --hl-kw: #8839ef;
   --hl-head: #1e66f5;   /* bold blue: the Latte pink was too loud */

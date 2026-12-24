@@ -1360,6 +1360,7 @@ files = sorted(glob.glob(os.path.expanduser("~/.pi/agent/sessions/**/*.jsonl"),
                          recursive=True), key=os.path.getmtime, reverse=True)[:20]
 for f in files:
     cwd, first, n, model, prov = "", "", 0, "", ""
+    tok = 0
     try:
         with open(f) as fh:
             for line in fh:
@@ -1371,6 +1372,10 @@ for f in files:
                     prov = e.get("provider", "")
                 m = e.get("message") or {}
                 r = m.get("role")
+                u = m.get("usage")
+                if u:
+                    tok = (u.get("input", 0) + u.get("cacheRead", 0)
+                           + u.get("cacheWrite", 0))
                 if r in ("user", "assistant"):
                     n += 1
                     if r == "user" and not first:
@@ -1381,7 +1386,7 @@ for f in files:
                                              if b.get("type") == "text")
     except Exception: pass
     title = (first or "(chat)").replace("\\n", " ").strip()[:70]
-    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov]))
+    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov, str(tok)]))
 PYEOF`;
 
 // Sessions live on a full-width page like Skills and Extensions; the rail
@@ -1454,6 +1459,8 @@ async function loadSessionList() {
       const meta = document.createElement("div");
       meta.className = "session-meta";
       meta.textContent = [it.count + (it.count === 1 ? " message" : " messages"),
+        it.tokens ? "≈" + (it.tokens >= 1000
+          ? Math.round(it.tokens / 1000) + "k" : it.tokens) + " tok" : "",
         sessionAgo(it.mtime), it.model].filter(Boolean).join("  ·  ");
       div.appendChild(t);
       div.appendChild(meta);
