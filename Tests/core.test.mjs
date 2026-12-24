@@ -184,3 +184,21 @@ test("highlight: md headings/tables and html tags get tokens", () => {
   assert.ok(t.includes("hl-t"), "tag token");
   assert.ok(t.includes("hl-s"), "attr string token");
 });
+
+test("markdown: escaped pipes, backtick code spans, annotated fences", () => {
+  const html = core.markdown([
+    "| a | b |",
+    "|---|---|",
+    "| x | `\\| y \\|` |",
+    "| z | ` ``` ` |",
+    "",
+    "```bash",
+    "# comment first",
+    "echo hi",
+    "```",
+  ].join("\n"));
+  assert.match(html, /<td>x<\/td><td><code>\| y \|<\/code><\/td>/);
+  assert.match(html, /<td><code>```<\/code><\/td>/);
+  assert.match(html, /<pre><code># comment first/);
+  assert.doesNotMatch(html, /doc-chip/);
+});

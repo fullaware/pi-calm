@@ -11,7 +11,8 @@ function esc(s) {
 
 function inline(s) {
   return s
-    .replace(/`([^`]+)`/g, (_, c) => "<code>" + c + "</code>")
+    .replace(/(`+)((?:[\s\S]*?)?)(?<!`)\1(?!`)/g,
+      (_, d, c) => "<code>" + c.replace(/^ | $/g, "") + "</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
@@ -33,10 +34,11 @@ function markdown(src) {
       const first = buf.find((l) => l.trim()) || "";
       // Whole documents become chips: the asset renders in the side panel,
       // not as a wall of code in the chat.
-      const kind = /^(html|md|markdown)$/i.test(info)
-        ? (/^(html)$/i.test(info) ? "html" : "md")
-        : /^&lt;!(doctype )?html/i.test(first) ? "html"
-        : /^#/.test(first) ? "md" : "";
+      const kind = info
+        ? (/^(html)$/i.test(info) ? "html"
+           : /^(md|markdown)$/i.test(info) ? "md" : "")
+        : (/^&lt;!(doctype )?html/i.test(first) ? "html"
+           : /^#/.test(first) ? "md" : "");
       if (kind) {
         out.push('<button class="doc-chip" data-kind="' + kind
           + '" data-enc="' + encodeURIComponent(buf.join("\n"))
@@ -68,7 +70,9 @@ function markdown(src) {
     }
     if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1])) {
       // table: header | separator | body rows
-      const cells = (r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => inline(c.trim()));
+      const cells = (r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "")
+        .split(/(?<!\\)\|/)
+        .map((c) => inline(c.trim().replace(/\\\|/g, "|")));
       const head = cells(line);
       i += 2;
       const body = [];
