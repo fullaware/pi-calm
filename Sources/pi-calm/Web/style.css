@@ -416,7 +416,6 @@ button { font: inherit; }
   background: var(--panel); color: var(--text-dim); border: none;
   border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 12px;
 }
-#doc-head button.on { color: var(--text); outline: 1px solid var(--accent); }
 #doc-body { flex: 1; overflow: auto; padding: 12px; min-height: 0; }
 #doc-body .doc-frame { height: 100%; }
 #doc-body .doc-frame iframe {
@@ -424,10 +423,6 @@ button { font: inherit; }
   border-radius: 8px;
 }
 #doc-body .doc-md { margin: 0; }
-pre.doc-code {
-  background: var(--code-bg); border-radius: 8px; padding: 12px;
-  font-size: 12px; line-height: 1.5; overflow-x: auto; margin: 0;
-}
 .doc-chip {
   display: inline-block; background: var(--panel); color: var(--accent);
   border: 1px solid var(--tool-line); border-radius: 8px;

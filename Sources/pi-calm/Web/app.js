@@ -451,8 +451,7 @@ $("skills-auto").addEventListener("click", () => bulkModes(true));
 // ---------------------------------------------------------------- doc panel
 // .md / .html assets render on the right with the chat compressed; chips in
 // the chat open them. Rendered view or syntax-highlighted Code view.
-let docState = null;    // {kind: "html"|"md", content, name, path}
-let docMode = "rendered";
+let docState = null;    // {kind: "html"|"md", content, url, path, name}
 let lastTool = null;
 let turnPaths = [];   // .md/.html paths touched this turn
 
@@ -465,7 +464,6 @@ function docChip(kind, content) {
 
 function setDoc(state) {
   docState = state;
-  docMode = "rendered";
   $("doc-name").textContent = state.name || state.path || "document";
   $("doc").classList.remove("hidden");
   renderDoc();
@@ -473,14 +471,7 @@ function setDoc(state) {
 
 function renderDoc() {
   const body = $("doc-body");
-  $("doc-rendered").classList.toggle("on", docMode === "rendered");
-  $("doc-code").classList.toggle("on", docMode === "code");
   if (!docState) { body.innerHTML = ""; return; }
-  if (docMode === "code") {
-    body.innerHTML = '<pre class="doc-code"><code>'
-      + highlight(docState.content, docState.kind) + "</code></pre>";
-    return;
-  }
   if (docState.kind === "html") {
     body.innerHTML = '<div class="doc-frame"><iframe sandbox="'
       + 'allow-scripts allow-same-origin"></iframe></div>';
@@ -498,26 +489,15 @@ function renderDoc() {
   }
 }
 
-$("doc-rendered").addEventListener("click", () => {
-  docMode = "rendered"; renderDoc();
-});
-$("doc-code").addEventListener("click", () => {
-  docMode = "code"; renderDoc();
-});
 $("doc-close").addEventListener("click", () => {
   docState = null; $("doc").classList.add("hidden");
 });
-$("doc-open").addEventListener("click", () =>
-  window.picalmSend({ type: "pick_doc" }));
 
 // Chips inside chat messages open their asset in the panel. The name comes
 // from a file path in the message, else the page's <title>.
 function docLabel(path, content, kind) {
-  const base = path ? path.split("/").pop() : "";
-  if (base) {
-    const folder = path.slice(0, path.length - base.length - 1);
-    return base + (folder ? " — " + folder : "");
-  }
+  // ~/path/to/file, never the full absolute path.
+  if (path) return path.replace(/^\/(Users|home)\/[^/]+\//, "~/");
   if (kind === "html") {
     const t = (content || "").match(/<title>([^<]*)<\/title>/i);
     if (t && t[1].trim()) return t[1].trim();
