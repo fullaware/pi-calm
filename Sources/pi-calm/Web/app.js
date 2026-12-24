@@ -969,6 +969,7 @@ function renderCtxPie() {
   const pct = w ? Math.min(100, Math.round((ctxUsedTokens / w) * 100)) : 0;
   document.querySelector(".ctx-fg")
     .setAttribute("stroke-dasharray", pct + " " + (100 - pct));
+  document.querySelector(".ctx-pct").textContent = w ? pct + "%" : "";
   $("ctx-pie").title = w
     ? ctxUsedTokens.toLocaleString() + " / " + w.toLocaleString()
       + " tok (" + pct + "%)"
@@ -1461,7 +1462,11 @@ async function loadSessionList() {
         deleteSession(it);
       });
       div.appendChild(del);
-      div.addEventListener("click", () => switchTo(it));
+      div.addEventListener("click", () => {
+        // The point is to read the chat: drop the panel as we switch.
+        closeSessions();
+        switchTo(it);
+      });
       box.appendChild(div);
     }
   }
