@@ -1389,6 +1389,8 @@ for f in files:
     print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov, str(tok)]))
 PYEOF`;
 
+let currentSessionPath = "";
+
 // Sessions live on a full-width page like Skills and Extensions; the rail
 // icon toggles it.
 function openSessionsPage() {
@@ -1420,6 +1422,7 @@ async function continuePrevious() {
   // shows the same conversation.
   const st = await send({ type: "get_state" });
   const path = (st && st.data && st.data.sessionFile) || "";
+  currentSessionPath = path;
   if (!path) return;
   const rec = await send({ type: "bash", command: SESSION_SCAN,
     excludeFromContext: true });
@@ -1491,6 +1494,12 @@ async function deleteSession(it) {
   if (!confirm("Delete this chat?")) return;
   const rec = await send({ type: "bash", command: "rm -f \"" + it.path + "\"" });
   if (rec && rec.success !== false) {
+    // Deleting the live session would resurrect its file: pi keeps
+    // appending to it, so move to a fresh one first.
+    if (it.path === currentSessionPath) {
+      messagesEl.innerHTML = "";
+      await send({ type: "new_session" });
+    }
     loadSessionList();
     statusLine("Deleted chat.");
   } else {
@@ -1529,6 +1538,7 @@ function renderSessionDetail(it) {
 // Latest switch wins: a slow replay must not paint over a newer one.
 let switchSeq = 0;
 async function switchTo(it) {
+  currentSessionPath = it.path || "";
   const seq = ++switchSeq;
   const path = it.path;
   renderSessionDetail(it);

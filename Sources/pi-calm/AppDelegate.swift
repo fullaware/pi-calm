@@ -431,6 +431,20 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         decisionHandler(.allow)
     }
 
+    // Without this, WKWebView swallows confirm() and returns false, so the
+    // delete/remove gates never fired.
+    func webView(_ webView: WKWebView,
+                 runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (Bool) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = "pi-calm"
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+
     // JS message handlers are registered via a user content controller.
     func webView(_ webView: WKWebView, runOpenPanelWithParameters parameters: WKOpenPanelParameters,
                  resultHandler: @escaping ([URL]?) -> Void) {
