@@ -535,6 +535,12 @@ function docLabel(path, content, kind) {
 }
 
 document.addEventListener("click", (e) => {
+  const al = e.target.closest("a.doc-link");
+  if (al) {
+    e.preventDefault();
+    window.picalmSend({ type: "open_doc", path: al.dataset.path });
+    return;
+  }
   const cp = e.target.closest("code.doc-path");
   if (cp) {
     window.picalmSend({ type: "open_doc", path: cp.dataset.path });

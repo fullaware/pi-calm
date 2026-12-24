@@ -202,3 +202,9 @@ test("markdown: escaped pipes, backtick code spans, annotated fences", () => {
   assert.match(html, /<pre><code># comment first/);
   assert.doesNotMatch(html, /doc-chip/);
 });
+
+test("markdown: local .md/.html links carry data-path for the viewer", () => {
+  const html = core.markdown("[the guide](docs/guide.md) and [page](a.html)");
+  assert.match(html, /<a href="docs\/guide\.md" class="doc-link" data-path="docs\/guide\.md">the guide<\/a>/);
+  assert.match(html, /<a href="a\.html" class="doc-link" data-path="a\.html">page<\/a>/);
+});
