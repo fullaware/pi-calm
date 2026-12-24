@@ -32,6 +32,13 @@ body {
   font-size: 24px; cursor: pointer; padding: 4px 6px; border-radius: 6px;
 }
 #topbar button:hover { color: var(--text); background: var(--panel); }
+/* Theme toggle lives at the window's far right, outside the topbar band. */
+#theme-toggle {
+  position: fixed; top: 2px; right: 10px; z-index: 40;
+  background: transparent; border: none; color: var(--text-dim);
+  font-size: 20px; cursor: pointer; padding: 2px 4px; border-radius: 6px;
+}
+#theme-toggle:hover { color: var(--text); background: var(--panel); }
 /* The model select doubles as the topbar label: looks like text until clicked. */
 #topbar #model-select {
   background: transparent; border: none; color: var(--text-dim);
