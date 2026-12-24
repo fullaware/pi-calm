@@ -520,3 +520,10 @@ body.skills-open #chat, body.ext-open #chat, body.sessions-open #chat {
 .q-chip:hover { border-color: var(--accent); color: var(--accent); }
 .faq-q { font-weight: 600; margin: 12px 0 2px; }
 .faq-a { color: var(--text-dim); margin: 0 0 6px; font-size: 13px; }
+
+/* Calm "new release" dot on the Help rail icon (set by renderUpdate). */
+#help-open { position: relative; }
+#help-open.update-dot::after {
+  content: ""; position: absolute; top: 7px; right: 8px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+}

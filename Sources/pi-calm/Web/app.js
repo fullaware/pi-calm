@@ -946,6 +946,8 @@ function renderUpdate() {
   const note = $("help-update-note");
   const btn = $("help-update-btn");
   if (!note) return;
+  // Calm signal outside the modal: a dot on the Help rail icon.
+  $("help-open").classList.toggle("update-dot", updateInfo.available);
   if (updateInfo.available) {
     note.textContent = "pi-calm " + updateInfo.version + " on GitHub — "
       + "this install is older.";
@@ -961,6 +963,9 @@ $("help-update-btn").addEventListener("click", () => {
     window.picalmSend({ type: "update_app", url: updateInfo.url });
   }
 });
+// Calm cadence: Swift checks on startup; re-check daily while running.
+setInterval(() => window.picalmSend({ type: "request_update" }),
+  24 * 60 * 60 * 1000);
 function closeHelp() { $("help").classList.add("hidden"); }
 
 // Clicking the dimmed backdrop (not the card) closes the modal.
