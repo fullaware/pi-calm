@@ -466,8 +466,8 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
     }
 
-    /// PNG of the app window into ~/Library/Application Support/pi-calm/
-    /// screenshots — so renders can be checked after the fact.
+    /// PNG of the app window into the system temp directory — so renders
+    /// can be checked after the fact without cluttering anything.
     func captureScreenshot(name: String) {
         guard let win = webView.window else { return }
         let safe = name.replacingOccurrences(of: "[^A-Za-z0-9._-]",
@@ -475,10 +475,7 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
                                             options: .regularExpression)
         let df = DateFormatter()
         df.dateFormat = "yyyyMMdd-HHmmss"
-        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
-            "Library/Application Support/pi-calm/screenshots")
-        try? FileManager.default.createDirectory(at: dir,
-            withIntermediateDirectories: true)
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
         let file = dir.appendingPathComponent(
             safe + "-" + df.string(from: Date()) + ".png")
         let img = CGWindowListCreateImage(
