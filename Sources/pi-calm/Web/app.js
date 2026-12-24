@@ -945,11 +945,13 @@ const gwsOpenUrl = "for i in $(seq 40); do grep -qE 'https://accounts'"
 
 $("gws-setup").addEventListener("click", () =>
   gwsCommand("gws auth setup --login > /tmp/gws-login.log 2>&1 & LP=$!; "
-    + gwsOpenUrl + " wait $LP;", "Google setup"));
+    + gwsOpenUrl + " wait $LP || { echo --- gws log --- >&2;"
+    + " tail -6 /tmp/gws-login.log >&2; };", "Google setup"));
 $("gws-login").addEventListener("click", () =>
   gwsCommand("gws auth login -s " + [...gwsSvcSet].join(",")
     + " > /tmp/gws-login.log 2>&1 & LP=$!; "
-    + gwsOpenUrl + " wait $LP;",
+    + gwsOpenUrl + " wait $LP || { echo --- gws log --- >&2;"
+    + " tail -6 /tmp/gws-login.log >&2; };",
   "Google sign-in"));
 function closeSettings() { $("settings").classList.add("hidden"); }
 
