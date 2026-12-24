@@ -485,7 +485,21 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
               let d = NSBitmapImageRep(cgImage: img)
                 .representation(using: .png, properties: [:]) else { return }
         try? d.write(to: file)
-        postToWeb("status", "\"Screenshot: \(file.path)\"")
+        // Hand the shot to pi so it can judge the render; the verdict
+        // lands in the chat as a normal reply.
+        if let body = try? JSONSerialization.data(withJSONObject: [
+            "type": "prompt",
+            "message": "Self-check: pi-calm captured this window right "
+              + "after rendering \(name). Judge the render: content "
+              + "complete and legible, layout intact? One line of verdict.",
+            "images": [["type": "image",
+                        "data": d.base64EncodedString(),
+                        "mimeType": "image/png"]],
+            "streamingBehavior": "followUp",
+        ]),
+           let line = String(data: body, encoding: .utf8) {
+            pi.send(line + "\n")
+        }
     }
 
     /// Read a .md / .html file and hand it to the side panel; the file
