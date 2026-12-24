@@ -40,6 +40,18 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleShortVersionString</key> <string>__VER__</string>
     <key>CFBundleVersion</key>         <string>__BUILD__</string>
     <key>LSMinimumSystemVersion</key>  <string>13.0</string>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>      <string>Markdown / HTML</string>
+            <key>CFBundleTypeRole</key>      <string>Viewer</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>net.daringfireball.markdown</string>
+                <string>public.html</string>
+            </array>
+        </dict>
+    </array>
     <key>NSHighResolutionCapable</key> <true/>
 </dict>
 </plist>

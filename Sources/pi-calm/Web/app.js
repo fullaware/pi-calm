@@ -85,7 +85,7 @@ window.picalm = {
     try {
       const d = typeof json === "string" ? JSON.parse(json) : json;
       const kind = /\.html?$/i.test(d.path || "") ? "html" : "md";
-      setDoc({ kind, content: d.content,
+      setDoc({ kind, content: d.content, url: d.url || "",
         name: docLabel(d.path || null, d.content, kind) });
     } catch (e) {
       window.picalmSend({ type: "js_error", message: "doc: " + (e.stack || e) });
@@ -456,7 +456,14 @@ function renderDoc() {
   if (docState.kind === "html") {
     body.innerHTML = '<div class="doc-frame"><iframe sandbox="'
       + 'allow-scripts allow-same-origin"></iframe></div>';
-    body.querySelector("iframe").srcdoc = docState.content;
+    const fr = body.querySelector("iframe");
+    // srcdoc keeps the sandbox; a <base> tag lets relative images and
+    // links resolve next to the file (the frame can't read outside the
+    // main frame's file-access scope).
+    fr.srcdoc = docState.url
+      ? '<base href="' + docState.url.replace(/[^/]*$/, "") + '">'
+        + docState.content
+      : docState.content;
   } else {
     body.innerHTML = '<div class="msg assistant doc-md">'
       + markdown(docState.content) + "</div>";
@@ -472,6 +479,8 @@ $("doc-code").addEventListener("click", () => {
 $("doc-close").addEventListener("click", () => {
   docState = null; $("doc").classList.add("hidden");
 });
+$("doc-open").addEventListener("click", () =>
+  window.picalmSend({ type: "pick_doc" }));
 
 // Chips inside chat messages open their asset in the panel. The name comes
 // from a file path in the message, else the page's <title>.

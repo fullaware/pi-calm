@@ -40,7 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.contentView = webView
         if let url = Bundle.main.url(forResource: "index", withExtension: "html",
                                      subdirectory: "Web") {
-            webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+            // Read access spans home so opened documents can pull relative
+            // images and links from their own folders.
+            webView.loadFileURL(url, allowingReadAccessTo:
+                FileManager.default.homeDirectoryForCurrentUser)
         }
         window.title = "pi-calm"
         window.titlebarAppearsTransparent = true
@@ -218,6 +221,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The startup applyTheme ran against about:blank; set the theme
         // attribute now that the document exists.
         applyTheme()
+        // A file passed on the command line (or via Finder's Open With)
+        // opens straight in the side panel.
+        if let d = CommandLine.arguments.dropFirst().first,
+           ["md", "markdown", "html", "htm"].contains(
+             (d as NSString).pathExtension.lowercased()) {
+            postDoc(URL(fileURLWithPath: (d as NSString).expandingTildeInPath))
+        }
         postToWeb("theme", theme.json)
         // Label the topbar folder; get_state doesn't carry cwd.
         postToWeb("folder", jsString(pi.cwdURL.path))
@@ -445,6 +455,28 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
     }
 
+    /// Read a .md / .html file and hand it to the side panel; the file
+    /// URL travels with it so the iframe can resolve relative assets.
+    func postDoc(_ url: URL) {
+        guard let data = try? Data(contentsOf: url),
+              let content = String(data: data, encoding: .utf8),
+              let raw = try? JSONSerialization.data(withJSONObject: [
+                "path": url.path, "name": url.lastPathComponent,
+                "content": content, "url": url.absoluteString,
+              ]),
+              let json = String(data: raw, encoding: .utf8) else { return }
+        postToWeb("doc", json)
+    }
+
+    func pickDoc() {
+        let panel = NSOpenPanel()
+        panel.allowedFileTypes = ["md", "markdown", "html", "htm"]
+        panel.allowsMultipleSelection = false
+        panel.begin { [weak self] r in
+            if r == .OK, let u = panel.url { self?.postDoc(u) }
+        }
+    }
+
     // JS message handlers are registered via a user content controller.
     func webView(_ webView: WKWebView, runOpenPanelWithParameters parameters: WKOpenPanelParameters,
                  resultHandler: @escaping ([URL]?) -> Void) {
@@ -609,18 +641,12 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "open_doc":
                 // Read a .md / .html asset so the side panel can show it.
                 if let path = body["path"] as? String {
-                    let url = URL(fileURLWithPath:
-                        (path as NSString).expandingTildeInPath)
-                    if let data = try? Data(contentsOf: url),
-                       let content = String(data: data, encoding: .utf8),
-                       let raw = try? JSONSerialization.data(withJSONObject: [
-                         "path": path, "name": url.lastPathComponent,
-                         "content": content,
-                       ]),
-                       let json = String(data: raw, encoding: .utf8) {
-                        delegate?.postToWeb("doc", json)
-                    }
+                    delegate?.postDoc(URL(fileURLWithPath:
+                        (path as NSString).expandingTildeInPath))
                 }
+                return
+            case "pick_doc":
+                delegate?.pickDoc()
                 return
             case "open_models_file":
                 delegate?.openModelsFile()
