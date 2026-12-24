@@ -444,7 +444,7 @@ pre.doc-code {
 [data-theme="light"] {
   --hl-comment: #8c8fa1;
   --hl-tag: #1e66f5;
-  --hl-attr: #b45309;   /* darker amber: the Latte yellow strains on white */
+  --hl-attr: #92400e;   /* dark amber: skills + code attrs on white need weight */
   --hl-str: #40a02b;
   --hl-kw: #8839ef;
   --hl-head: #1e66f5;   /* bold blue: the Latte pink was too loud */
