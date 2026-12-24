@@ -466,6 +466,31 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
     }
 
+    /// PNG of the app window into ~/Library/Application Support/pi-calm/
+    /// screenshots — so renders can be checked after the fact.
+    func captureScreenshot(name: String) {
+        guard let win = webView.window else { return }
+        let safe = name.replacingOccurrences(of: "[^A-Za-z0-9._-]",
+                                            with: "-",
+                                            options: .regularExpression)
+        let df = DateFormatter()
+        df.dateFormat = "yyyyMMdd-HHmmss"
+        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
+            "Library/Application Support/pi-calm/screenshots")
+        try? FileManager.default.createDirectory(at: dir,
+            withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent(
+            safe + "-" + df.string(from: Date()) + ".png")
+        let img = CGWindowListCreateImage(
+            .null, .optionIncludingWindow, CGWindowID(win.windowNumber),
+            [.boundsIgnoreFraming])
+        guard let img,
+              let d = NSBitmapImageRep(cgImage: img)
+                .representation(using: .png, properties: [:]) else { return }
+        try? d.write(to: file)
+        postToWeb("status", "\"Screenshot: \(file.path)\"")
+    }
+
     /// Read a .md / .html file and hand it to the side panel; the file
     /// URL travels with it so the iframe can resolve relative assets.
     func postDoc(_ url: URL) {
@@ -545,6 +570,10 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             switch t {
             case "set_theme":
                 delegate?.setTheme(name: body["theme"] as? String)
+                return
+            case "capture_doc":
+                delegate?.captureScreenshot(name: body["name"] as? String
+                    ?? "doc")
                 return
             case "set_gws_services":
                 UserDefaults.standard.set(

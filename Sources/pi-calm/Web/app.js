@@ -81,6 +81,7 @@ window.picalm = {
       window.picalmSend({ type: "js_error", message: "skill_content: " + (e.stack || e) });
     }
   },
+  status(msg) { statusLine(String(msg)); },
   doc(json) {
     try {
       const d = typeof json === "string" ? JSON.parse(json) : json;
@@ -465,6 +466,19 @@ function setDoc(state) {
   renderDoc();
 }
 
+// Capture a PNG of the window once a render settles, so renders can be
+// checked after the fact.
+let docCapTimer = 0;
+function scheduleDocCapture() {
+  clearTimeout(docCapTimer);
+  docCapTimer = setTimeout(() => {
+    if (docState && docMode === "rendered") {
+      window.picalmSend({ type: "capture_doc",
+        name: (docState.name || "doc").split(" — ")[0] });
+    }
+  }, 1500);
+}
+
 function renderDoc() {
   const body = $("doc-body");
   $("doc-rendered").classList.toggle("on", docMode === "rendered");
@@ -490,6 +504,7 @@ function renderDoc() {
     body.innerHTML = '<div class="msg assistant doc-md">'
       + markdown(docState.content) + "</div>";
   }
+  if (docMode === "rendered") scheduleDocCapture();
 }
 
 $("doc-rendered").addEventListener("click", () => {
