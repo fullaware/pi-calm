@@ -451,7 +451,7 @@ pre.doc-code {
   --hl-comment: #8c8fa1;
   --hl-tag: #1e66f5;
   --hl-attr: #92400e;   /* dark amber: skills + code attrs on white need weight */
-  --skill-ink: #7c2d12; /* darker still for skill names/counts on white */
+  --skill-ink: #431407; /* deep rust: darker than amber-800/900, still warm */
   --hl-str: #40a02b;
   --hl-kw: #8839ef;
   --hl-head: #1e66f5;   /* bold blue: the Latte pink was too loud */
