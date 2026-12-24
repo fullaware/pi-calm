@@ -777,6 +777,7 @@ $("setup-install").addEventListener("click", async () => {
 // Google section: sign-in state + the two gws flows, credentials snapshot
 // kept at ~/.pi/agent/gws.auth.json.
 let gwsInfo = { exists: false, brew: true, gws: true, gcloud: true };
+let gwsAutoAuthed = false;
 
 // Google Integration rows: why each piece exists, its version, and a green
 // check when ready or an Install / Upgrade / Config button when not.
@@ -863,6 +864,12 @@ function renderGoogle() {
       mkBtn(row, side.label, "", () => gwsCommand(side.cmd, side.label));
     }
     box.appendChild(row);
+  }
+  // Daily re-auth: the stored refresh token dies roughly daily, so kick the
+  // sign-in flow once per launch and let the browser approval finish it.
+  if ((gwsInfo.token || {}).state === "expired" && !gwsAutoAuthed) {
+    gwsAutoAuthed = true;
+    $("gws-login").click();
   }
 }
 
@@ -965,8 +972,13 @@ $("help-update-btn").addEventListener("click", () => {
   }
 });
 // Calm cadence: Swift checks on startup; re-check daily while running.
-setInterval(() => window.picalmSend({ type: "request_update" }),
-  24 * 60 * 60 * 1000);
+// The daily tick also refreshes the gws token state, which drives the
+// automatic re-auth above.
+setInterval(() => {
+  window.picalmSend({ type: "request_update" });
+  window.picalmSend({ type: "request_gws" });
+}, 24 * 60 * 60 * 1000);
+window.picalmSend({ type: "request_gws" });   // token state at startup
 function closeHelp() { $("help").classList.add("hidden"); }
 
 // Clicking the dimmed backdrop (not the card) closes the modal.
