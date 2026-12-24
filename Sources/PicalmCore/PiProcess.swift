@@ -129,7 +129,7 @@ public final class PiProcess {
         }
         var obj: [String: Any] = [
             "authFile": gwsAuthFileURL.path, "exists": exists,
-            "gws": has("gws"), "gcloud": has("gcloud"),
+            "gws": has("gws"),
             "brew": has("brew"), "pi": piPresent,
         ]
         if full {
@@ -145,7 +145,7 @@ public final class PiProcess {
             var versions: [String: String] = [:]
             var updates: [String] = []
             let infoOut = brewRun([
-                "info", "--json=v2", "googleworkspace-cli", "gcloud-cli",
+                "info", "--json=v2", "googleworkspace-cli",
             ])
             if let obj = (try? JSONSerialization.jsonObject(
                 with: Data(infoOut.utf8))) as? [String: Any] {
@@ -173,6 +173,8 @@ public final class PiProcess {
             }
             obj["versions"] = versions
             obj["updates"] = updates
+            obj["services"] = UserDefaults.standard.string(forKey: "gws.services")
+                ?? "gmail,calendar,drive,docs,sheets"
             // A real API call, not `auth status` (which reports token_valid
             // even when the refresh token is dead): this is how the user
             // finds out the stored token expired.

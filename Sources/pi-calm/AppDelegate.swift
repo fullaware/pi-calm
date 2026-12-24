@@ -453,6 +453,10 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "set_theme":
                 delegate?.setTheme(name: body["theme"] as? String)
                 return
+            case "set_gws_services":
+                UserDefaults.standard.set(
+                    body["services"] as? String ?? "", forKey: "gws.services")
+                return
             case "set_color":
                 delegate?.setColor(key: body["key"] as? String, value: body["value"] as? String)
                 return

@@ -93,7 +93,11 @@ window.picalm = {
   },
   gws(json) {
     try {
-      gwsInfo = typeof json === "string" ? JSON.parse(json) : json;
+      const o = typeof json === "string" ? JSON.parse(json) : json;
+      gwsInfo = o;
+      if (o.services) {
+        gwsSvcSet = new Set(String(o.services).split(",").filter(Boolean));
+      }
       renderGoogle();
       renderPi();
       // First launch without pi: offer the whole setup in one modal.
@@ -691,14 +695,13 @@ const SETUP_ITEMS = [
   ...EXTENSIONS.map((e) => ["ext:" + e.src, e.name + " — " + e.desc]),
   ["brew", "Homebrew — the package manager below depends on."],
   ["gws", "googleworkspace-cli — the gws CLI pi uses for Google."],
-  ["gcloud", "gcloud-cli — the SDK gws auth setup uses."],
 ];
 let setupShown = false;
 
 // Two detail cards: the pi group and its extensions, Homebrew and its apps.
 const SETUP_GROUPS = [
   ["pi & its extensions", (k) => k === "pi" || k.startsWith("ext:")],
-  ["Homebrew & its apps", (k) => k === "brew" || k === "gws" || k === "gcloud"],
+  ["Homebrew & its apps", (k) => k === "brew" || k === "gws"],
 ];
 
 function openSetup() {
@@ -759,8 +762,6 @@ $("setup-install").addEventListener("click", async () => {
   }
   if (on.has("gws")) parts.push("command -v gws >/dev/null"
     + " || brew install googleworkspace-cli");
-  if (on.has("gcloud")) parts.push("command -v gcloud >/dev/null"
-    + " || brew install --cask gcloud-cli");
   closeSetup();
   if (!parts.length) return;
   statusLine("Setting up pi-calm… (npm can take a minute)");
@@ -776,8 +777,14 @@ $("setup-install").addEventListener("click", async () => {
 
 // Google section: sign-in state + the two gws flows, credentials snapshot
 // kept at ~/.pi/agent/gws.auth.json.
-let gwsInfo = { exists: false, brew: true, gws: true, gcloud: true };
+let gwsInfo = { exists: false, brew: true, gws: true };
 let gwsAutoAuthed = false;
+
+// Every service gws speaks; the ticks decide the OAuth scope list.
+const GWS_SERVICES = ["gmail", "calendar", "drive", "docs", "sheets",
+  "slides", "tasks", "people", "chat", "classroom", "forms", "keep",
+  "admin-reports"];
+let gwsSvcSet = new Set(["gmail", "calendar", "drive", "docs", "sheets"]);
 
 // Google Integration rows: why each piece exists, its version, and a green
 // check when ready or an Install / Upgrade / Config button when not.
@@ -792,11 +799,9 @@ const mkBtn = (row, text, cls, fn) => {
 };
 
 const GWS_WHY = {
-  brew: "Package manager — installs the two below.",
+  brew: "Package manager — installs gws below.",
   "googleworkspace-cli":
     "The gws CLI pi uses for email, calendar, drive, docs and sheets.",
-  "gcloud-cli":
-    "The gcloud SDK gws auth setup uses to create the GCP project and OAuth client.",
 };
 
 function renderGoogle() {
@@ -809,7 +814,7 @@ function renderGoogle() {
       ? "Token expired or revoked — re-authorise with the button below."
       : gwsInfo.exists
         ? "Signed in — credentials at " + gwsInfo.authFile
-        : "Not signed in yet — run Config on gcloud-cli, then sign in below.";
+        : "Not signed in yet — run Google setup below, then sign in.";
   const v = gwsInfo.versions || {};
   const updates = gwsInfo.updates || [];
   const outdated = (t) => updates.some((u) => u.startsWith(t));
@@ -826,16 +831,10 @@ function renderGoogle() {
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade", cmd: "brew upgrade googleworkspace-cli" }
         : "ok"],
-    ["gcloud-cli", v["gcloud-cli"],
-      !gwsInfo.gcloud ? { label: "Install", cmd: "brew install --cask gcloud-cli" }
-      : !gwsInfo.exists
-        ? { label: "Config", cmd: "gws auth setup --login" }
-        : outdated("gcloud-cli")
-          ? { label: "Upgrade", cmd: "brew upgrade --cask gcloud-cli" }
-          : "ok"],
   ];
   const box = $("gws-items");
   box.innerHTML = "";
+  renderGwsServices();
   for (const [token, ver, side] of rows) {
     const row = document.createElement("div");
     row.className = "gws-item";
@@ -873,6 +872,27 @@ function renderGoogle() {
   }
 }
 
+function renderGwsServices() {
+  const box = $("gws-services");
+  box.innerHTML = "";
+  for (const s of GWS_SERVICES) {
+    const lab = document.createElement("label");
+    lab.className = "gws-svc";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = gwsSvcSet.has(s);
+    cb.addEventListener("change", () => {
+      if (cb.checked) gwsSvcSet.add(s); else gwsSvcSet.delete(s);
+      window.picalmSend({
+        type: "set_gws_services", services: [...gwsSvcSet].join(","),
+      });
+    });
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(" " + s));
+    box.appendChild(lab);
+  }
+}
+
 async function gwsCommand(command, label) {
   statusLine(label + "… (browser consent may open)");
   const rec = await send({ type: "bash", command });
@@ -893,7 +913,7 @@ $("gws-setup").addEventListener("click", () =>
   gwsCommand("gws auth setup --login > /tmp/gws-login.log 2>&1 & LP=$!; "
     + gwsOpenUrl + " wait $LP;", "Google setup"));
 $("gws-login").addEventListener("click", () =>
-  gwsCommand("gws auth login -s gmail,calendar,drive,docs,sheets"
+  gwsCommand("gws auth login -s " + [...gwsSvcSet].join(",")
     + " > /tmp/gws-login.log 2>&1 & LP=$!; "
     + gwsOpenUrl + " wait $LP;"
     + " gws auth export --unmasked > \"$HOME/.pi/agent/gws.auth.json\"",
