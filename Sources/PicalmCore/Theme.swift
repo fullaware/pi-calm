@@ -18,6 +18,7 @@ public struct Theme {
     var inputBorder: String     // composer border
     var toolLine: String        // tool-activity line text
     var codeBg: String          // inline/fenced code background
+    var name: String = "dark"   // preset key; carried in json for the UI
 
     public static let dark = Theme(
         bg: "#444444", panel: "#191c22", text: "#eceef1", textDim: "#d6d6d6",
@@ -31,7 +32,7 @@ public struct Theme {
         accent: "#3b6fd4",
         userBubble: "#e4e9f2", assistantBg: "#fbfbfa",
         inputBg: "#ffffff", inputText: "#23252b", inputBorder: "#d8dbe0",
-        toolLine: "#9aa0aa", codeBg: "#eef0f3")
+        toolLine: "#9aa0aa", codeBg: "#eef0f3", name: "light")
 
     public static let defaults: [String: Theme] = ["dark": .dark, "light": .light]
 
@@ -86,6 +87,7 @@ public struct Theme {
     public var json: String {
         var dict: [String: String] = [:]
         for s in Theme.slots { dict[s.key] = value(for: s.key) }
+        dict["name"] = name
         guard let d = try? JSONSerialization.data(withJSONObject: dict),
               let s = String(data: d, encoding: .utf8) else { return "{}" }
         return s

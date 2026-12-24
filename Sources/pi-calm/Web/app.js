@@ -37,6 +37,7 @@ window.picalm = {
     const r = document.documentElement.style;
     for (const k in t) { if (k !== "name") r.setProperty(cssVarName(k), t[k]); }
     if (t.name) currentThemeName = t.name;
+    refreshThemeIcon();
     document.querySelectorAll(".theme-btn").forEach((b) =>
       b.classList.toggle("active", b.dataset.theme === currentThemeName));
   },
@@ -1023,6 +1024,19 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
     window.picalmSend({ type: "set_theme", theme: currentThemeName });
     document.querySelectorAll(".theme-btn").forEach((b) =>
       b.classList.toggle("active", b === btn));
+    refreshThemeIcon();
+  });
+});
+
+// Topbar theme toggle: the glyph shows the mode you'd switch TO.
+function refreshThemeIcon() {
+  $("theme-toggle").textContent =
+    currentThemeName === "dark" ? "☀︎" : "☾︎";
+}
+$("theme-toggle").addEventListener("click", () => {
+  window.picalmSend({
+    type: "set_theme",
+    theme: currentThemeName === "dark" ? "light" : "dark",
   });
 });
 
