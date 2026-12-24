@@ -470,14 +470,9 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
     /// can be checked after the fact without cluttering anything.
     func captureScreenshot(name: String) {
         guard let win = webView.window else { return }
-        let safe = name.replacingOccurrences(of: "[^A-Za-z0-9._-]",
-                                            with: "-",
-                                            options: .regularExpression)
-        let df = DateFormatter()
-        df.dateFormat = "yyyyMMdd-HHmmss"
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
-        let file = dir.appendingPathComponent(
-            safe + "-" + df.string(from: Date()) + ".png")
+        // One overwrite-in-place file: screenshots don't accumulate.
+        let file = dir.appendingPathComponent("pi-calm-screenshot.png")
         let img = CGWindowListCreateImage(
             .null, .optionIncludingWindow, CGWindowID(win.windowNumber),
             [.boundsIgnoreFraming])

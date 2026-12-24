@@ -52,3 +52,4 @@ OAuth client ships inside the app — a fresh machine signs in without gcloud.
   folder continues that folder's last session.
 
 That's it — talk to Pi, and Pi does the work on your desktop.
+# t2

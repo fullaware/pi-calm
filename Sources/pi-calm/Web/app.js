@@ -225,6 +225,11 @@ function handle(rec) {
         b.textContent = "View in panel →";
         asst.appendChild(b);
       }
+      // Edits done: let pi judge the render (not plain viewer opens).
+      if (turnPaths.length) {
+        window.picalmSend({ type: "capture_doc",
+          name: turnPaths[turnPaths.length - 1].split("/").pop() });
+      }
       turnPaths = [];
       break;
     case "pi_exit":
@@ -466,19 +471,6 @@ function setDoc(state) {
   renderDoc();
 }
 
-// Capture a PNG of the window once a render settles, so renders can be
-// checked after the fact.
-let docCapTimer = 0;
-function scheduleDocCapture() {
-  clearTimeout(docCapTimer);
-  docCapTimer = setTimeout(() => {
-    if (docState && docMode === "rendered") {
-      window.picalmSend({ type: "capture_doc",
-        name: (docState.name || "doc").split(" — ")[0] });
-    }
-  }, 1500);
-}
-
 function renderDoc() {
   const body = $("doc-body");
   $("doc-rendered").classList.toggle("on", docMode === "rendered");
@@ -504,7 +496,6 @@ function renderDoc() {
     body.innerHTML = '<div class="msg assistant doc-md">'
       + markdown(docState.content) + "</div>";
   }
-  if (docMode === "rendered") scheduleDocCapture();
 }
 
 $("doc-rendered").addEventListener("click", () => {
