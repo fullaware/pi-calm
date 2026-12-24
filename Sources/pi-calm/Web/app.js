@@ -908,8 +908,8 @@ async function gwsCommand(command, label) {
 // so the app opens it: run in background, poll for the URL, `open` it.
 const gwsOpenUrl = "for i in $(seq 40); do grep -qE 'https://accounts'"
   + " /tmp/gws-login.log && break; sleep 0.5; done;"
-  + " open \"$(grep -oE 'https://accounts[^ ]*' /tmp/gws-login.log"
-  + " | head -1)\";";
+  + " u=\"$(grep -oE 'https://accounts[^ ]*' /tmp/gws-login.log | head -1)\";"
+  + " [ -n \"$u\" ] && open \"$u\";";
 
 $("gws-setup").addEventListener("click", () =>
   gwsCommand("gws auth setup --login > /tmp/gws-login.log 2>&1 & LP=$!; "
