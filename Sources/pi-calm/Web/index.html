@@ -46,6 +46,15 @@
   <div id="messages"></div>
   <div id="status" class="hidden"></div>
   <div id="composer">
+    <div id="ctx-pie" title="Context usage">
+      <svg width="24" height="24" viewBox="0 0 36 36" aria-hidden="true">
+        <circle class="ctx-bg" cx="18" cy="18" r="15" fill="none"
+                stroke-width="6" pathLength="100" stroke-dasharray="100 0"/>
+        <circle class="ctx-fg" cx="18" cy="18" r="15" fill="none"
+                stroke-width="6" pathLength="100" stroke-dasharray="0 100"
+                transform="rotate(-90 18 18)"/>
+      </svg>
+    </div>
     <textarea id="input" rows="1" placeholder="Ask Pi anything…"></textarea>
     <button id="send" title="Send">↑</button>
     <button id="stop" class="hidden" title="Stop">■</button>
@@ -137,6 +146,19 @@
     <button id="ext-close" title="Close">✕</button>
   </div>
   <div id="ext-items"></div>
+</div>
+
+<div id="compact-q" class="hidden">
+  <div class="settings-card">
+    <h2>Run compaction?</h2>
+    <p class="hint">Compaction summarises the session so far and replaces the
+    transcript with that summary, freeing context for the work ahead. The
+    conversation stays coherent; earlier exact wording is lost.</p>
+    <div class="row">
+      <button id="compact-yes">Compact</button>
+      <button id="compact-no">Not now</button>
+    </div>
+  </div>
 </div>
 
 <div id="setup" class="hidden">

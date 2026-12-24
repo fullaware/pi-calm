@@ -159,6 +159,12 @@ function handle(rec) {
           .filter((b) => b.type === "thinking").map((b) => b.thinking).join("\n");
         renderAssistant();
         if (m.usage) accumulateTurnStats(m);
+        if (m.usage) {
+          // Context used = the prompt side of the last turn.
+          ctxUsedTokens = (m.usage.input || 0) + (m.usage.cacheRead || 0)
+            + (m.usage.cacheWrite || 0);
+          renderCtxPie();
+        }
         if (m.stopReason === "error" && m.errorMessage) {          statusLine("Error: " + m.errorMessage);
         }
       }
@@ -949,6 +955,41 @@ $("gws-login").addEventListener("click", () =>
   "Google sign-in"));
 function closeSettings() { $("settings").classList.add("hidden"); }
 
+// ---------------------------------------------------------------- context pie
+
+// The composer pie shows prompt tokens of the latest turn against the active
+// model's context window; hover reads the numbers, click offers compaction.
+let ctxUsedTokens = 0;
+function ctxWindow() {
+  const m = (allModels || []).find((x) => x.id === activeModelId);
+  return (m && m.contextWindow) || 0;
+}
+function renderCtxPie() {
+  const w = ctxWindow();
+  const pct = w ? Math.min(100, Math.round((ctxUsedTokens / w) * 100)) : 0;
+  document.querySelector(".ctx-fg")
+    .setAttribute("stroke-dasharray", pct + " " + (100 - pct));
+  $("ctx-pie").title = w
+    ? ctxUsedTokens.toLocaleString() + " / " + w.toLocaleString()
+      + " tok (" + pct + "%)"
+    : "No context window known for the active model";
+}
+function closeCompact() { $("compact-q").classList.add("hidden"); }
+$("ctx-pie").addEventListener("click", () => {
+  $("compact-q").classList.remove("hidden");
+});
+$("compact-no").addEventListener("click", closeCompact);
+$("compact-yes").addEventListener("click", async () => {
+  closeCompact();
+  statusLine("Compacting…");
+  const rec = await send({ type: "compact" });
+  const after = rec && rec.data && rec.data.estimatedTokensAfter;
+  statusLine(after
+    ? "Compacted — ~" + after.toLocaleString() + " tok after."
+    : "Compacted.");
+  window.picalmSend({ type: "request_models" });
+});
+
 // Help: starter questions (click to ask Pi) + a small FAQ + version.
 const HELP_QUESTIONS = [
   "What can you do in pi-calm?",
@@ -1033,7 +1074,8 @@ function closeHelp() { $("help").classList.add("hidden"); }
 // Clicking the dimmed backdrop (not the card) closes the modal.
 for (const [overlay, close] of [["settings", closeSettings],
                                 ["help", closeHelp],
-                                ["setup", closeSetup]]) {
+                                ["setup", closeSetup],
+                                ["compact-q", closeCompact]]) {
   $(overlay).addEventListener("click", (e) => {
     if (e.target === $(overlay)) close();
   });
@@ -1581,6 +1623,8 @@ $("font-scale").addEventListener("input", () => {
 });
 $("new-chat").addEventListener("click", async () => {
   messagesEl.innerHTML = "";
+  ctxUsedTokens = 0;
+  renderCtxPie();
   currentAssistant = null;
   busy = true;
   setComposer();

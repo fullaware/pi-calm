@@ -158,6 +158,11 @@ body {
   cursor: pointer; flex-shrink: 0;
 }
 #composer button.hidden { display: none; }
+
+/* Context-usage pie in the composer (hover = used/available, click = compact). */
+#ctx-pie { flex: 0 0 auto; align-self: center; cursor: pointer; }
+.ctx-bg { stroke: var(--tool-line); }
+.ctx-fg { stroke: var(--accent); transition: stroke-dasharray 0.3s; }
 #composer button:disabled { opacity: 0.4; cursor: default; }
 
 /* Settings panel */
