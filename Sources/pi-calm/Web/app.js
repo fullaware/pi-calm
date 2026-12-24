@@ -798,8 +798,10 @@ $("setup-install").addEventListener("click", async () => {
   for (const e of EXTENSIONS) {
     if (on.has("ext:" + e.src)) parts.push("pi install " + e.src);
   }
-  if (on.has("gws")) parts.push("command -v gws >/dev/null"
-    + " || brew install googleworkspace-cli");
+  if (on.has("gws")) parts.push("(command -v gws >/dev/null"
+    + " || brew install googleworkspace-cli)"
+    + ' && cd "$HOME" && npx -y skills add'
+    + " https://github.com/googleworkspace/cli");
   closeSetup();
   if (!parts.length) return;
   statusLine("Setting up pi-calm… (npm can take a minute)");
@@ -839,7 +841,8 @@ const mkBtn = (row, text, cls, fn) => {
 const GWS_WHY = {
   brew: "Package manager — installs gws below.",
   "googleworkspace-cli":
-    "The gws CLI pi uses for email, calendar, drive, docs and sheets.",
+    "The gws CLI pi uses for email, calendar, drive, docs and sheets."
+    + " Installing it also drops the CLI's agent skills into ~/.agents/skills.",
 };
 
 function renderGoogle() {
@@ -865,7 +868,10 @@ function renderGoogle() {
           + "; eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
           + " || /usr/local/bin/brew shellenv)\"" }],
     ["googleworkspace-cli", v["googleworkspace-cli"],
-      !gwsInfo.gws ? { label: "Install", cmd: "brew install googleworkspace-cli" }
+      !gwsInfo.gws ? { label: "Install",
+        cmd: "brew install googleworkspace-cli"
+          + ' && cd "$HOME" && npx -y skills add'
+          + " https://github.com/googleworkspace/cli" }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade", cmd: "brew upgrade googleworkspace-cli" }
         : "ok"],
