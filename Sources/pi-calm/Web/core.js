@@ -13,6 +13,9 @@ function inline(s) {
   return s
     .replace(/(`+)((?:[\s\S]*?)?)(?<!`)\1(?!`)/g,
       (_, d, c) => "<code>" + c.replace(/^ | $/g, "") + "</code>")
+    // Highlighted .md/.html paths become clickable openers.
+    .replace(/<code>(~?\/?[\w.@+-]*(?:\/[\w.@+-]+)*\.(md|markdown|html?))<\/code>/gi,
+      (_, c) => '<code class="doc-path" data-path="' + c + '">' + c + "</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,

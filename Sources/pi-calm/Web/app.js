@@ -86,6 +86,7 @@ window.picalm = {
       const d = typeof json === "string" ? JSON.parse(json) : json;
       const kind = /\.html?$/i.test(d.path || "") ? "html" : "md";
       setDoc({ kind, content: d.content, url: d.url || "",
+        path: d.path || "",
         name: docLabel(d.path || null, d.content, kind) });
     } catch (e) {
       window.picalmSend({ type: "js_error", message: "doc: " + (e.stack || e) });
@@ -197,6 +198,13 @@ function handle(rec) {
       if (lastTool && (lastTool.name === "write" || lastTool.name === "edit")
           && /\.(md|markdown|html)$/i.test(lastTool.args?.path || "")) {
         window.picalmSend({ type: "open_doc", path: lastTool.args.path });
+        turnPaths.push(lastTool.args.path);
+      }
+      // Shell edits of a .md/.html file also earn the View-in-panel button.
+      if (lastTool && lastTool.name === "bash") {
+        const m = (lastTool.args?.command || "")
+          .match(/[\w./~-]+\.(md|markdown|html)\b/i);
+        if (m) turnPaths.push(m[0]);
       }
       break;
     case "agent_settled":
@@ -204,6 +212,19 @@ function handle(rec) {
       setStatus("");
       setComposer();
       finishTurnMeta();
+      // Anything touched this turn that the panel isn't already showing
+      // gets a View in panel button.
+      for (const p of [...new Set(turnPaths)]) {
+        if (docState && docState.path === p) continue;
+        const asst = [...messagesEl.querySelectorAll(".msg.assistant")].pop();
+        if (!asst) continue;
+        const b = document.createElement("button");
+        b.className = "doc-chip";
+        b.dataset.path = p;
+        b.textContent = "View in panel →";
+        asst.appendChild(b);
+      }
+      turnPaths = [];
       break;
     case "pi_exit":
       statusLine("Pi exited. Restart the app to reconnect.");
@@ -427,6 +448,7 @@ $("skills-auto").addEventListener("click", () => bulkModes(true));
 let docState = null;    // {kind: "html"|"md", content, name, path}
 let docMode = "rendered";
 let lastTool = null;
+let turnPaths = [];   // .md/.html paths touched this turn
 
 function docChip(kind, content) {
   return '<button class="doc-chip" data-kind="' + kind
@@ -498,8 +520,17 @@ function docLabel(path, content, kind) {
 }
 
 document.addEventListener("click", (e) => {
+  const cp = e.target.closest("code.doc-path");
+  if (cp) {
+    window.picalmSend({ type: "open_doc", path: cp.dataset.path });
+    return;
+  }
   const chip = e.target.closest(".doc-chip");
   if (!chip) return;
+  if (chip.dataset.path) {
+    window.picalmSend({ type: "open_doc", path: chip.dataset.path });
+    return;
+  }
   const content = decodeURIComponent(chip.dataset.enc);
   const kind = chip.dataset.kind;
   const msg = chip.closest(".msg");
@@ -641,6 +672,7 @@ async function submit(preset) {
   // The click listener may hand us a MouseEvent; only a string is a preset.
   const text = (typeof preset === "string" ? preset : input.value).trim();
   if (!text || busy) return;
+  turnPaths = [];
   inputHistory.push(text);
   historyIdx = -1;
   inputDraft = "";

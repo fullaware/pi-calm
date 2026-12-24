@@ -680,10 +680,16 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 delegate?.restartPi()
                 return
             case "open_doc":
-                // Read a .md / .html asset so the side panel can show it.
+                // Read a .md / .html asset so the side panel can show it;
+                // relative paths resolve against the session folder.
                 if let path = body["path"] as? String {
-                    delegate?.postDoc(URL(fileURLWithPath:
-                        (path as NSString).expandingTildeInPath))
+                    let ext = (path as NSString).expandingTildeInPath
+                    let cwd = delegate?.pi.cwdURL
+                        ?? FileManager.default.homeDirectoryForCurrentUser
+                    let url = ext.hasPrefix("/")
+                        ? URL(fileURLWithPath: ext)
+                        : cwd.appendingPathComponent(ext)
+                    delegate?.postDoc(url)
                 }
                 return
             case "pick_doc":
