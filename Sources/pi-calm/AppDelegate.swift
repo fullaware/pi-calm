@@ -40,10 +40,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.contentView = webView
         if let url = Bundle.main.url(forResource: "index", withExtension: "html",
                                      subdirectory: "Web") {
-            // Read access spans home so opened documents can pull relative
-            // images and links from their own folders.
-            webView.loadFileURL(url, allowingReadAccessTo:
-                FileManager.default.homeDirectoryForCurrentUser)
+            // Everything the webview reads stays under the user's home: the
+            // shell UI is mirrored there at launch (the bundle can sit in
+            // /Applications, outside home) and the read scope is home, so
+            // opened documents keep their relative assets.
+            let fm = FileManager.default
+            let homeWeb = fm.homeDirectoryForCurrentUser.appendingPathComponent(
+                "Library/Application Support/pi-calm/Web")
+            try? fm.removeItem(at: homeWeb)
+            try? fm.createDirectory(at: homeWeb.deletingLastPathComponent(),
+                                    withIntermediateDirectories: true)
+            try? fm.copyItem(at: url.deletingLastPathComponent(), to: homeWeb)
+            webView.loadFileURL(homeWeb.appendingPathComponent("index.html"),
+                                allowingReadAccessTo:
+                                  fm.homeDirectoryForCurrentUser)
         }
         window.title = "pi-calm"
         window.titlebarAppearsTransparent = true
