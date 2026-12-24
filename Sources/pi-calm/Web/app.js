@@ -835,6 +835,8 @@ function renderGoogle() {
   const box = $("gws-items");
   box.innerHTML = "";
   renderGwsServices();
+  // gcloud only matters before credentials exist; hide it afterwards.
+  $("gws-setup").classList.toggle("hidden", gwsInfo.exists);
   for (const [token, ver, side] of rows) {
     const row = document.createElement("div");
     row.className = "gws-item";
