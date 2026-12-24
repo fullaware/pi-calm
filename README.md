@@ -5,13 +5,14 @@
 Built by **Qwen4-35B-A3B-Q8**, running on [pi.dev](https://pi.dev) and driven
 by this app.
 
-A minimal native macOS desktop app for [pi.dev](https://pi.dev) — the coding
-harness — wrapped in a web-like chat experience. The user almost never writes
+A minimal **local-first AI agent UI**: a native macOS desktop app for
+[pi.dev](https://pi.dev) — the coding harness — wrapped in a web-like chat
+experience. The user almost never writes
 apps; they talk to Pi, and Pi does the work on their desktop and filesystem.
 Webpages and markdown documents Pi produces render directly in the chat for
 the user to iterate over.
 
-Built in the spirit of Tach: single Swift executable, no framework, no
+Single Swift executable, no framework, no
 bundler, no npm at runtime. Swift is only glue; the entire UI is one
 `WKWebView` running plain HTML/CSS/JS.
 
@@ -136,7 +137,7 @@ logic (id correlation, streaming reconstruction, `agent_settled` handling)
 lives in `app.js`; pure UI logic lives in `core.js` so both suites can test
 it.
 
-Design rules borrowed from Tach:
+Design rules:
 
 - **Single process pair** — the app and one `pi` child; no helper, no IPC seam.
 - **Build hard-fails** — `scripts/make_app.sh` exits 1 on any compile error and
