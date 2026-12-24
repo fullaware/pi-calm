@@ -595,9 +595,39 @@ function autoGrow() {
   input.style.height = input.scrollHeight + "px";
 }
 
+// Shell-style input history: ArrowUp walks back, ArrowDown forward.
+let inputHistory = [];
+let historyIdx = -1;
+let inputDraft = "";
+function histMove(dir) {
+  if (!inputHistory.length) return;
+  if (historyIdx === -1) {
+    if (dir === "down") return;
+    inputDraft = input.value;
+    historyIdx = inputHistory.length - 1;
+  } else if (dir === "up") {
+    if (historyIdx === 0) return;
+    historyIdx--;
+  } else {
+    historyIdx++;
+    if (historyIdx >= inputHistory.length) {
+      historyIdx = -1;
+      input.value = inputDraft;
+      autoGrow();
+      return;
+    }
+  }
+  input.value = inputHistory[historyIdx];
+  autoGrow();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+
 async function submit(preset) {
   const text = (preset ?? input.value).trim();
   if (!text || busy) return;
+  inputHistory.push(text);
+  historyIdx = -1;
+  inputDraft = "";
   input.value = "";
   autoGrow();
   addUserMessage(text);
@@ -620,6 +650,8 @@ $("stop").addEventListener("click", async () => {
 });
 input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); histMove("up"); }
+  if (e.key === "ArrowDown") { e.preventDefault(); histMove("down"); }
 });
 input.addEventListener("input", autoGrow);
 
