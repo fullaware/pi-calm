@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
     let pi = PiProcess()
+    var updateJob: Process?
     var theme: Theme = .load()
     let handlers = HandlerController()
     var webView: WKWebView!
@@ -300,20 +301,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applyUpdate(url: String) {
         let app = Bundle.main.bundlePath
         let dir = "/tmp/picalm-update"
+        let pid = ProcessInfo.processInfo.processIdentifier
         let sh = """
         rm -rf "\(dir)" "\(app).old" && mkdir -p "\(dir)" && \
         curl -fsSL -o "\(dir)/pi-calm.zip" "\(url)" && \
         unzip -qo "\(dir)/pi-calm.zip" -d "\(dir)" && \
         mv "\(app)" "\(app).old" && \
-        cp -R "\(dir)/pi-calm.app" "\(app)" && \
-        open "\(app)"
+        cp -R "\(dir)/pi-calm.app" "\(app)"
         """
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         p.arguments = ["-l", "-c", sh]
+        // Retained: a released Process loses its terminationHandler.
+        updateJob = p
+        self.log("applyUpdate start pid=\(pid)")
+        p.terminationHandler = { _ in
+            self.log("swap done")
+            // `open` on a running bundle ID only re-activates this old
+            // process, so launch the new bundle once this instance has exited.
+            let q = Process()
+            q.executableURL = URL(fileURLWithPath: "/bin/sh")
+            q.arguments = ["-c", """
+            echo waited >> /tmp/picalm-update.log
+            while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done
+            sleep 1
+            echo opening >> /tmp/picalm-update.log
+            nohup env -u PICALM_EVAL "\(app)/Contents/MacOS/pi-calm" >/dev/null 2>&1 &
+            echo opened >> /tmp/picalm-update.log
+            """]
+            try? q.run()
+            self.log("waiter launched")
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
         guard (try? p.run()) != nil else { return }
-        // The fresh instance starts under `open`; this one retires.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { NSApp.terminate(nil) }
+    }
+
+    /// One-line trace for the update chain.
+    func log(_ s: String) {
+        let line = s + "\n"
+        let url = URL(fileURLWithPath: "/tmp/picalm-update.log")
+        if let h = try? FileHandle(forWritingTo: url) {
+            h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile()
+        } else {
+            try? line.data(using: .utf8)!.write(to: url)
+        }
     }
 
     func applyTheme() {
