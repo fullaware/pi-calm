@@ -12,6 +12,17 @@ apps; they talk to Pi, and Pi does the work on their desktop and filesystem.
 Webpages and markdown documents Pi produces render directly in the chat for
 the user to iterate over.
 
+<p align="center">
+  <img src="sessions_screenshot.png" width="48%"
+       alt="Sessions: chats grouped by folder with token estimates">
+  <img src="skills_screenshot.png" width="48%"
+       alt="Skills: load modes, token costs and inline editing">
+</p>
+<p align="center">
+  <img src="extensions_screenshot.png" width="48%"
+       alt="Extensions: install and update pi extensions">
+</p>
+
 Single Swift executable, no framework, no
 bundler, no npm at runtime. Swift is only glue; the entire UI is one
 `WKWebView` running plain HTML/CSS/JS.
