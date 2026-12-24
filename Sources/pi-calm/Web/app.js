@@ -849,14 +849,23 @@ const GWS_WHY = {
 function renderGoogle() {
   const el = $("gws-status");
   if (!el) return;
+  // gws exposes no expiry, so the remaining window comes from the last
+  // proof-of-life stamp pi-calm takes on each successful probe (daily).
+  const tokLeft = () => {
+    const at = gwsInfo.okAt || 0;
+    if (!at) return "";
+    let left = 86400 - (Date.now() / 1000 - at);
+    if (left < 0) left = 0;
+    const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60);
+    return " — " + (h > 0 ? h + "h " : "") + m + "m left on the token";
+  };
   el.textContent = (gwsInfo.token || {}).state === "ok"
-    ? "Signed in as " + gwsInfo.token.email
-      + " — credentials at " + gwsInfo.authFile
+    ? "Authenticated as " + gwsInfo.token.email + tokLeft()
     : (gwsInfo.token || {}).state === "expired"
       ? "Token expired or revoked — re-authorise with the button below."
       : gwsInfo.exists
-        ? "Signed in — credentials at " + gwsInfo.authFile
-        : "Not signed in yet — run Google setup below, then sign in.";
+        ? "Authenticated — credentials in ~/.config/gws/."
+        : "Not signed in yet — sign in below.";
   const v = gwsInfo.versions || {};
   const updates = gwsInfo.updates || [];
   const outdated = (t) => updates.some((u) => u.startsWith(t));

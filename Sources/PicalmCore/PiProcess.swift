@@ -189,6 +189,7 @@ public final class PiProcess {
             obj["updates"] = updates
             obj["services"] = UserDefaults.standard.string(forKey: "gws.services")
                 ?? "gmail,calendar,drive,docs,sheets"
+            obj["okAt"] = UserDefaults.standard.double(forKey: "gws.okAt")
             // A real API call, not `auth status` (which reports token_valid
             // even when the refresh token is dead): this is how the user
             // finds out the stored token expired.
@@ -206,6 +207,10 @@ public final class PiProcess {
                 with: Data(slice.utf8))) as? [String: Any],
               let email = o["emailAddress"] as? String {
                 obj["token"] = ["state": "ok", "email": email]
+                // Proof of life: the UI derives the token's remaining
+                // window from this stamp (gws exposes no expiry itself).
+                UserDefaults.standard.set(
+                  Date().timeIntervalSince1970, forKey: "gws.okAt")
             } else if all.contains("invalid_grant") || all.contains("401") {
                 obj["token"] = ["state": "expired"]
             } else {
