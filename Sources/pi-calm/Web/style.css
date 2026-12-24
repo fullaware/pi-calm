@@ -163,6 +163,7 @@ body {
 #ctx-pie { flex: 0 0 auto; align-self: center; cursor: pointer; }
 .ctx-bg { stroke: var(--tool-line); }
 .ctx-fg { stroke: var(--accent); transition: stroke-dasharray 0.3s; }
+.ctx-pct { font-size: 12px; font-weight: 600; fill: var(--text); }
 #composer button:disabled { opacity: 0.4; cursor: default; }
 
 /* Settings panel */
