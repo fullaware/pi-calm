@@ -1562,9 +1562,11 @@ async function switchTo(it) {
     cl.textContent = it.cwd.split("/").filter(Boolean).pop() || it.cwd;
   }
   const list = (msgs && msgs.data && msgs.data.messages) || [];
+  let ctxLastUsage = null;
   for (const m of list) {
     // One bad entry must not kill the rest of the replay.
     try {
+      if (m.usage) ctxLastUsage = m.usage;
       if (m.role === "user") addUserMessage(textOf(m.content));
       else if (m.role === "assistant") {
         const t = collectText(m.content);
@@ -1572,6 +1574,13 @@ async function switchTo(it) {
       }
     } catch (e) { debugLog2("replay: " + (e && e.message)); }
   }
+  // A resumed session carries its context size: show it in the pie right
+  // away instead of waiting for the next prompt.
+  ctxUsedTokens = ctxLastUsage
+    ? (ctxLastUsage.input || 0) + (ctxLastUsage.cacheRead || 0)
+      + (ctxLastUsage.cacheWrite || 0)
+    : 0;
+  renderCtxPie();
   scrollDown();
   busy = false;
   setComposer();
