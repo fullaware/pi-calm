@@ -1,6 +1,7 @@
 #!/bin/sh
-# Zip the built app and publish it as a GitHub release tagged with the
-# current short SHA. Requires: gh authenticated (gh auth login once).
+# Zip the built app and publish it as a GitHub release tagged v<VERSION>-arm64
+# (the git short SHA goes in the release notes). Requires: gh authenticated
+# (gh auth login once).
 set -e
 cd "$(dirname "$0")/.."
 ./scripts/make_app.sh

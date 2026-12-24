@@ -163,7 +163,7 @@ Design rules:
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test   # PicalmCore (XCTest)
-node --test tests/                                                   # Web/core.js logic
+node --test Tests/                                                   # Web/core.js logic
 ```
 
 UI changes get an end-to-end check too — the app can drive itself:
@@ -180,4 +180,4 @@ webview to `PICALM_SHOT` (a path outside the repo). Other hooks:
 so memory curation can drop them later.
 
 Release: bump `VERSION`, run `./scripts/release.sh` — it zips
-`dist/pi-calm.app` and publishes it as a GitHub release tagged `v<VERSION>`.
+`dist/pi-calm.app` and publishes it as a GitHub release tagged `v<VERSION>-arm64`.
