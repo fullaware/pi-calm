@@ -58,9 +58,9 @@ First launch:
    `gcloud-cli` when chosen, then restarts Pi and replays your last chat.
 2. **Settings → Google integration** shows the version of each piece
    (Homebrew, googleworkspace-cli, gcloud-cli) with a green ✓ when ready, or
-   Install / Upgrade / Config buttons otherwise. Credentials live in
-   `~/.pi/agent/gws.auth.json`; "Sign in / re-authorise" opens Google's
-   consent page and exports the token there. The status line proves the
+   Install / Upgrade / Config buttons otherwise. Credentials stay in gws's
+   own store (`~/.config/gws/`); "Sign in / re-authorise" opens Google's
+   consent page and refreshes it there. The status line proves the
    token with a live API call ("Signed in as you@…") instead of trusting a
    file's existence.
 3. Everything else (colors, text size, model, extensions) is in Settings;
@@ -144,8 +144,8 @@ Design rules:
   stamps the build with the git short SHA.
 - **No runtime dependencies** — no node_modules in the app, no bundler;
   `pi` is found at `~/.pi/agent/bin/pi` (override with `PI_PATH`).
-- **Config lives in `~/.pi/agent/`** — sessions, models.json, settings.json,
-  gws.auth.json — never baked into the repo.
+- **Config lives in `~/.pi/agent/`** — sessions, models.json, settings.json —
+  never baked into the repo.
 
 ## Tests
 

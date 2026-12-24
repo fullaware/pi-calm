@@ -110,7 +110,8 @@ final class PicalmCoreTests: XCTestCase {
         let obj = try JSONSerialization.jsonObject(with: Theme.dark.json.data(using: .utf8)!)
             as? [String: String]
         XCTAssertNotNil(obj)
-        XCTAssertEqual(obj?.count, Theme.slots.count)
+        // slots plus the preset "name" the UI keys themes off.
+        XCTAssertEqual(obj?.count, Theme.slots.count + 1)
         for s in Theme.slots { XCTAssertNotNil(obj?[s.key]) }
     }
 }

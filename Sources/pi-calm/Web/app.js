@@ -807,8 +807,8 @@ $("setup-install").addEventListener("click", async () => {
   window.picalmSend({ type: "request_gws" });
 });
 
-// Google section: sign-in state + the two gws flows, credentials snapshot
-// kept at ~/.pi/agent/gws.auth.json.
+// Google section: sign-in state + the two gws flows. Credentials stay in
+// gws's own store (~/.config/gws/credentials.enc); pi reads it there.
 let gwsInfo = { exists: false, brew: true, gws: true };
 let gwsAutoAuthed = false;
 
@@ -949,8 +949,7 @@ $("gws-setup").addEventListener("click", () =>
 $("gws-login").addEventListener("click", () =>
   gwsCommand("gws auth login -s " + [...gwsSvcSet].join(",")
     + " > /tmp/gws-login.log 2>&1 & LP=$!; "
-    + gwsOpenUrl + " wait $LP;"
-    + " gws auth export --unmasked > \"$HOME/.pi/agent/gws.auth.json\"",
+    + gwsOpenUrl + " wait $LP;",
   "Google sign-in"));
 function closeSettings() { $("settings").classList.add("hidden"); }
 

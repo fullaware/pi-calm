@@ -51,9 +51,10 @@ public final class PiProcess {
     public var agentDirURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".pi/agent")
 
-    /// Google credentials snapshot managed from Settings (gws auth export).
+    /// gws's own credential store; pi reads it from there by default, so
+    /// token refreshes stay live instead of freezing in an exported snapshot.
     public var gwsAuthFileURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".pi/agent/gws.auth.json")
+        .appendingPathComponent(".config/gws/credentials.enc")
 
     /// Is the harness itself installed?
     public var piPresent: Bool {
@@ -307,13 +308,6 @@ public final class PiProcess {
             , "--session-dir", FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent(".pi/agent/sessions").path]
         p.currentDirectoryURL = cwdURL
-        // gws reads this file when it exists: pi's Google access then uses
-        // the pi-calm-managed credentials, not the keyring store.
-        if FileManager.default.fileExists(atPath: gwsAuthFileURL.path) {
-            var env = ProcessInfo.processInfo.environment
-            env["GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE"] = gwsAuthFileURL.path
-            p.environment = env
-        }
 
         let out = Pipe(), err = Pipe(), inPipe = Pipe()
         p.standardInput = inPipe
