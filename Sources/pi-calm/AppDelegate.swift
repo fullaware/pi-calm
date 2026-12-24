@@ -501,6 +501,26 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
                 "content": content, "url": url.absoluteString,
               ]),
               let json = String(data: raw, encoding: .utf8) else {
+            // A relative link may belong to a sibling folder under the
+            // session folder or home (pi writes paths from its own cwd):
+            // retry the same relative path one directory level down.
+            let fm = FileManager.default
+            for base in [pi.cwdURL,
+                         fm.homeDirectoryForCurrentUser] {
+                guard url.path.hasPrefix(base.path + "/") else { continue }
+                let rel = String(url.path.dropFirst(base.path.count + 1))
+                let items = (try? fm.contentsOfDirectory(
+                    at: base, includingPropertiesForKeys: [.isDirectoryKey]))
+                    ?? []
+                for item in items {
+                    var isDir: ObjCBool = false
+                    guard fm.fileExists(atPath: item.path,
+                                        isDirectory: &isDir), isDir.boolValue
+                    else { continue }
+                    let cand = item.appendingPathComponent(rel)
+                    if fm.fileExists(atPath: cand.path) { return postDoc(cand) }
+                }
+            }
             postToWeb("status", "\"Couldn't open \(url.absoluteString)\"")
             return
         }
