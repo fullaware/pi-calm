@@ -394,8 +394,8 @@ button { font: inherit; }
 .gws-ok { color: #3fb950; font-size: 18px; font-weight: 700; padding: 0 6px; }
 .gws-ver { color: var(--text-dim); font-weight: 400; }
 /* After .gws-ver on purpose: token estimates must win the cascade. */
-.skill-name { color: var(--hl-attr); font-weight: 700; }
-.skill-tok { color: var(--hl-attr); font-weight: 700; }
+.skill-name { color: var(--skill-ink); font-weight: 700; }
+.skill-tok { color: var(--skill-ink); font-weight: 700; }
 .skill-text { flex: 1 1 140px; min-width: 0; }
 /* Doc side panel: rendered / code views of .md and .html assets. */
 #doc {
@@ -442,6 +442,7 @@ pre.doc-code {
   --hl-comment: #6c7086;
   --hl-tag: #89b4fa;
   --hl-attr: #f9e2af;
+  --skill-ink: #f9e2af;
   --hl-str: #a6e3a1;
   --hl-kw: #cba6f7;
   --hl-head: #f5c2e7;
@@ -450,6 +451,7 @@ pre.doc-code {
   --hl-comment: #8c8fa1;
   --hl-tag: #1e66f5;
   --hl-attr: #92400e;   /* dark amber: skills + code attrs on white need weight */
+  --skill-ink: #7c2d12; /* darker still for skill names/counts on white */
   --hl-str: #40a02b;
   --hl-kw: #8839ef;
   --hl-head: #1e66f5;   /* bold blue: the Latte pink was too loud */
