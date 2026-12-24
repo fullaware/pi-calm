@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pi-calm — calm by design</title>
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    background: #1a1a2e;
+    color: #ddd;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  main { max-width: 34rem; padding: 2rem; }
+  .logo { width: 96px; height: 96px; border-radius: 20px; display: block; }
+  h1 { font-weight: 600; font-size: 1.6rem; margin-top: 1rem; }
+  h2 { font-weight: 600; font-size: 1.05rem; color: #e8845a; margin-top: 2rem; }
+  p { margin: 0.4rem 0; }
+  .muted { color: #888; font-size: 0.9rem; }
+  ul { padding-left: 1.2rem; }
+  li { margin: 0.3rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <svg class="logo" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"    stop-color="#0b0e1a"/>
+      <stop offset="0.45" stop-color="#1b1f3a"/>
+      <stop offset="0.68" stop-color="#4a2c53"/>
+      <stop offset="0.86" stop-color="#a34a5e"/>
+      <stop offset="0.95" stop-color="#e8845a"/>
+      <stop offset="1"    stop-color="#f7b267"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"   stop-color="#ffd9a0" stop-opacity="0.95"/>
+      <stop offset="0.4" stop-color="#ff9e64" stop-opacity="0.55"/>
+      <stop offset="1"   stop-color="#ff9e64" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe3b0"/>
+      <stop offset="1" stop-color="#ff8c5a"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2440"/>
+      <stop offset="1" stop-color="#141021"/>
+    </linearGradient>
+    <clipPath id="aboveHorizon">
+      <rect x="0" y="0" width="1024" height="880"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+
+  <g fill="#f4f6ff">
+    <path d="M 212,90  Q 212,175 297,175 Q 212,175 212,260
+             Q 212,175 127,175 Q 212,175 212,90 Z"/>
+    <path d="M 440,35  Q 440,120 525,120 Q 440,120 440,205
+             Q 440,120 355,120 Q 440,120 440,35 Z"/>
+    <path d="M 662,130 Q 662,215 747,215 Q 662,215 662,300
+             Q 662,215 577,215 Q 662,215 662,130 Z"/>
+    <path d="M 852,55  Q 852,140 937,140 Q 852,140 852,225
+             Q 852,140 767,140 Q 852,140 852,55 Z"/>
+  </g>
+
+  <ellipse cx="512" cy="880" rx="520" ry="205" fill="url(#glow)"
+           clip-path="url(#aboveHorizon)" opacity="0.9"/>
+
+  <ellipse cx="512" cy="1015" rx="450" ry="270" fill="url(#sun)"
+           clip-path="url(#aboveHorizon)"/>
+
+  <rect x="0" y="880" width="1024" height="144" fill="url(#ground)"/>
+
+  <ellipse cx="512" cy="906" rx="230" ry="13" fill="#ff9e64" opacity="0.35"/>
+  <ellipse cx="512" cy="948" rx="130" ry="9"  fill="#ff9e64" opacity="0.2"/>
+  <ellipse cx="512" cy="988" rx="70"  ry="6"  fill="#ff9e64" opacity="0.12"/>
+
+  <rect x="0" y="878" width="1024" height="3" fill="#ffc98a" opacity="0.8"/>
+</svg>
+  <h1>pi-calm</h1>
+  <p class="muted">The coding harness you know. Without the terminal.</p>
+
+  <h2>One idea</h2>
+  <p>You talk. Pi works. That's the whole product — a native macOS
+  window around <em>pi</em>, so the work happens on your desktop and
+  filesystem while the interface stays a conversation.</p>
+
+  <h2>Why it stays simple</h2>
+  <ul>
+    <li><strong>Nothing is invented.</strong> It <em>is</em> pi — read,
+      bash, edit, write, extensions, skills, sessions all still work.</li>
+    <li><strong>Nothing is bundled.</strong> One Swift executable. The UI
+      is one web view of plain HTML, CSS and JavaScript. No framework,
+      no bundler, no npm at runtime.</li>
+    <li><strong>Nothing is hidden.</strong> Results render in the chat:
+      webpages and documents appear where you made them, so you iterate
+      in place instead of switching windows.</li>
+  </ul>
+
+  <h2>What that means for you</h2>
+  <p>You almost never write an app. You describe it. When something is
+  wrong, there is no build system to debug — just another sentence.</p>
+
+  <p class="muted">Local-first · single binary · pi keeps every superpower</p>
+</main>
+</body>
+</html>
