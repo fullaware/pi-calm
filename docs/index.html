@@ -27,62 +27,7 @@
 </head>
 <body>
 <main>
-  <img src="../logo.svg" alt="pi-calm logo" width="96" height="96">
-  <svg class="logo" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0"    stop-color="#0b0e1a"/>
-      <stop offset="0.45" stop-color="#1b1f3a"/>
-      <stop offset="0.68" stop-color="#4a2c53"/>
-      <stop offset="0.86" stop-color="#a34a5e"/>
-      <stop offset="0.95" stop-color="#e8845a"/>
-      <stop offset="1"    stop-color="#f7b267"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0"   stop-color="#ffd9a0" stop-opacity="0.95"/>
-      <stop offset="0.4" stop-color="#ff9e64" stop-opacity="0.55"/>
-      <stop offset="1"   stop-color="#ff9e64" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffe3b0"/>
-      <stop offset="1" stop-color="#ff8c5a"/>
-    </linearGradient>
-    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a2440"/>
-      <stop offset="1" stop-color="#141021"/>
-    </linearGradient>
-    <clipPath id="aboveHorizon">
-      <rect x="0" y="0" width="1024" height="880"/>
-    </clipPath>
-  </defs>
-
-  <rect width="1024" height="1024" fill="url(#sky)"/>
-
-  <g fill="#f4f6ff">
-    <path d="M 212,90  Q 212,175 297,175 Q 212,175 212,260
-             Q 212,175 127,175 Q 212,175 212,90 Z"/>
-    <path d="M 440,35  Q 440,120 525,120 Q 440,120 440,205
-             Q 440,120 355,120 Q 440,120 440,35 Z"/>
-    <path d="M 662,130 Q 662,215 747,215 Q 662,215 662,300
-             Q 662,215 577,215 Q 662,215 662,130 Z"/>
-    <path d="M 852,55  Q 852,140 937,140 Q 852,140 852,225
-             Q 852,140 767,140 Q 852,140 852,55 Z"/>
-  </g>
-
-  <ellipse cx="512" cy="880" rx="520" ry="205" fill="url(#glow)"
-           clip-path="url(#aboveHorizon)" opacity="0.9"/>
-
-  <ellipse cx="512" cy="1015" rx="450" ry="270" fill="url(#sun)"
-           clip-path="url(#aboveHorizon)"/>
-
-  <rect x="0" y="880" width="1024" height="144" fill="url(#ground)"/>
-
-  <ellipse cx="512" cy="906" rx="230" ry="13" fill="#ff9e64" opacity="0.35"/>
-  <ellipse cx="512" cy="948" rx="130" ry="9"  fill="#ff9e64" opacity="0.2"/>
-  <ellipse cx="512" cy="988" rx="70"  ry="6"  fill="#ff9e64" opacity="0.12"/>
-
-  <rect x="0" y="878" width="1024" height="3" fill="#ffc98a" opacity="0.8"/>
-</svg>
+  <img class="logo" src="../logo.svg" alt="pi-calm logo" width="96" height="96">
   <h1>pi-calm</h1>
   <p class="muted">The coding harness you know. Without the terminal.</p>
 
