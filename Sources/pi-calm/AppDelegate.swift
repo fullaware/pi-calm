@@ -238,6 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
              (d as NSString).pathExtension.lowercased()) {
             postDoc(URL(fileURLWithPath: (d as NSString).expandingTildeInPath))
         }
+        seedViewerExtension()
         postToWeb("theme", theme.json)
         // Label the topbar folder; get_state doesn't carry cwd.
         postToWeb("folder", jsString(pi.cwdURL.path))
@@ -485,6 +486,36 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         panel.begin { [weak self] r in
             if r == .OK, let u = panel.url { self?.postDoc(u) }
         }
+    }
+
+    /// Tell pi the frontend has an internal viewer, so it stops routing
+    /// .md/.html to the default browser: the side panel renders them from
+    /// disk and local paths in replies become clickable chips.
+    func seedViewerExtension() {
+        let fm = FileManager.default
+        let dir = fm.homeDirectoryForCurrentUser
+            .appendingPathComponent(".pi/agent/extensions")
+        let body = """
+        import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+        export default function (pi: ExtensionAPI) {
+          pi.on("before_agent_start", (event) => {
+            event.systemPrompt = (event.systemPrompt ?? "") + `
+
+        ## pi-calm internal viewer
+        The user is in pi-calm, a native macOS app around pi. It has an
+        internal viewer: .md / .html files written or edited with the write
+        and edit tools render in a side panel, and local .md/.html paths in
+        your replies become clickable chips. Do not tell the user to open
+        a file in the browser, and do not run open … just to show
+        something — write/edit it or mention the path instead.
+        `;
+          });
+        }
+        """
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? body.data(using: .utf8)!
+            .write(to: dir.appendingPathComponent("pi-calm-viewer.ts"))
     }
 
     // JS message handlers are registered via a user content controller.
