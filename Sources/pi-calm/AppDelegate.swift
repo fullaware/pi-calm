@@ -617,6 +617,13 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
             case "set_theme":
                 delegate?.setTheme(name: body["theme"] as? String)
                 return
+            case "sessions":
+                delegate?.postToWeb("sessions",
+                                    delegate?.pi.sessionsJSON() ?? "[]")
+                return
+            case "gws_skills_autoload":
+                delegate?.pi.autoloadLockedSkills()
+                return
             case "capture_doc":
                 delegate?.captureScreenshot(name: body["name"] as? String
                     ?? "doc")

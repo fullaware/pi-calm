@@ -82,6 +82,18 @@ window.picalm = {
     }
   },
   status(msg) { statusLine(String(msg)); },
+  sessions(json) {
+    let items = [];
+    try { items = typeof json === "string" ? JSON.parse(json) : json; }
+    catch { return; }
+    renderSessionItems(items);
+    if (pendingResume) {
+      const p = pendingResume;
+      pendingResume = "";
+      const cur = items.find((i) => i.path === p);
+      if (cur) switchTo(cur);
+    }
+  },
   doc(json) {
     try {
       const d = typeof json === "string" ? JSON.parse(json) : json;
@@ -836,7 +848,7 @@ $("setup-install").addEventListener("click", async () => {
     + " || brew install googleworkspace-cli)"
     + ' && cd "$HOME" && npx -y skills add'
     + " https://github.com/googleworkspace/cli"
-    + GWS_SKILLS_AUTOLOAD);
+   );
   closeSetup();
   if (!parts.length) return;
   statusLine("Setting up pi-calm… (npm can take a minute)");
@@ -880,26 +892,6 @@ const GWS_WHY = {
     + " Installing it also drops the CLI's agent skills into ~/.agents/skills.",
 };
 
-// The skills adder marks everything manual; pi-calm wants the gws skills
-// auto-loaded, so flip the flag on exactly the locked set.
-const GWS_SKILLS_AUTOLOAD =
-  " && python3 - <<'PY'\n"
-  + "import json, os\n"
-  + 'home = os.path.expanduser("~")\n'
-  + 'lock = json.load(open(os.path.join(home, "skills-lock.json")))\n'
-  + 'for name in lock.get("skills", {}):\n'
-  + '    p = os.path.join(home, ".agents", "skills", name, "SKILL.md")\n'
-  + '    if not os.path.exists(p): continue\n'
-  + '    lines = open(p).read().split("\\n")\n'
-  + '    if any(l.startswith("disable-model-invocation:") for l in lines):\n'
-  + '        lines = [("disable-model-invocation: false"\n'
-  + '                 if l.startswith("disable-model-invocation:") else l)\n'
-  + '                 for l in lines]\n'
-  + '    else:\n'
-  + '        lines.insert(lines.index("---", 1), "disable-model-invocation: false")\n'
-  + '    open(p, "w").write("\\n".join(lines))\n'
-  + "PY\n";
-
 function renderGoogle() {
   const el = $("gws-status");
   if (!el) return;
@@ -936,7 +928,7 @@ function renderGoogle() {
         cmd: "brew install googleworkspace-cli"
           + ' && cd "$HOME" && npx -y skills add'
           + " https://github.com/googleworkspace/cli"
-          + GWS_SKILLS_AUTOLOAD }
+          }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade", cmd: "brew upgrade googleworkspace-cli" }
         : "ok"],
@@ -1006,6 +998,10 @@ async function gwsCommand(command, label) {
   statusLine(label + "… (browser consent may open)");
   const rec = await send({ type: "bash", command });
   window.picalmSend({ type: "request_gws" });
+  // npx skills add marks everything manual; the locked set wants auto-load.
+  if (rec && rec.success !== false && command.includes("skills add")) {
+    window.picalmSend({ type: "gws_skills_autoload" });
+  }
   statusLine(rec && rec.success !== false
     ? label + " done."
     : label + " failed: " + ((rec && rec.error) || "unknown error"));
@@ -1414,46 +1410,11 @@ async function removeExtension(src, isDir) {
 
 // ---------------------------------------------------------------- sessions
 
-// One python3 scan (a single RPC bash call) over the whole session store.
-// Emits TSV: path, cwd, title (first user message), message count,
-// mtime epoch, last model. No backticks or ${} inside — it lives in a JS
-// template literal and a quoted heredoc.
-const SESSION_SCAN = `python3 - <<'PYEOF'
-import json, os, glob
-files = sorted(glob.glob(os.path.expanduser("~/.pi/agent/sessions/**/*.jsonl"),
-                         recursive=True), key=os.path.getmtime, reverse=True)[:20]
-for f in files:
-    cwd, first, n, model, prov = "", "", 0, "", ""
-    tok = 0
-    try:
-        with open(f) as fh:
-            for line in fh:
-                try: e = json.loads(line)
-                except Exception: continue
-                if e.get("type") == "session": cwd = e.get("cwd", "")
-                if e.get("type") == "model_change":
-                    model = e.get("modelId", "")
-                    prov = e.get("provider", "")
-                m = e.get("message") or {}
-                r = m.get("role")
-                u = m.get("usage")
-                if u:
-                    tok = (u.get("input", 0) + u.get("cacheRead", 0)
-                           + u.get("cacheWrite", 0))
-                if r in ("user", "assistant"):
-                    n += 1
-                    if r == "user" and not first:
-                        c = m.get("content")
-                        if isinstance(c, str): first = c
-                        elif isinstance(c, list):
-                            first = " ".join(b.get("text", "") for b in c
-                                             if b.get("type") == "text")
-    except Exception: pass
-    title = (first or "(chat)").replace("\\n", " ").strip()[:70]
-    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov, str(tok)]))
-PYEOF`;
+// Swift scans the session store and answers a "sessions" request with the
+// item list; no shell involved.
 
 let currentSessionPath = "";
+let pendingResume = "";
 
 // Sessions live on a full-width page like Skills and Extensions; the rail
 // icon toggles it.
@@ -1488,23 +1449,18 @@ async function continuePrevious() {
   const path = (st && st.data && st.data.sessionFile) || "";
   currentSessionPath = path;
   if (!path) return;
-  const rec = await send({ type: "bash", command: SESSION_SCAN,
-    excludeFromContext: true });
-  const out = (rec && rec.data && rec.data.output) || "";
-  const items = out.split("\n").map((l) => l.trim()).filter(Boolean)
-    .map(parseSessionLine).filter(Boolean);
-  const cur = items.find((i) => i.path === path);
-  if (cur) await switchTo(cur);
+  pendingResume = path;
+  window.picalmSend({ type: "sessions" });
 }
 
 async function loadSessionList() {
+  $("session-list").innerHTML = '<p class="hint">Loading…</p>';
+  window.picalmSend({ type: "sessions" });
+}
+
+// The "sessions" handler answers with the item list Swift scanned.
+function renderSessionItems(items) {
   const box = $("session-list");
-  box.innerHTML = '<p class="hint">Loading…</p>';
-  const rec = await send({ type: "bash", command: SESSION_SCAN,
-    excludeFromContext: true });
-  const out = (rec && rec.data && rec.data.output) || "";
-  const items = out.split("\n").map((l) => l.trim()).filter(Boolean)
-    .map(parseSessionLine).filter(Boolean);
   box.innerHTML = "";
   if (!items.length) {
     box.innerHTML = '<p class="hint">No past chats yet.</p>';
