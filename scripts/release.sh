@@ -11,8 +11,14 @@ git tag "$TAG"
 git push -q origin "$TAG"
 echo "pushed $TAG — Actions is building"
 
-RUN=$(gh run list --workflow release.yml --limit 1 --json databaseId \
-  -q '.[0].databaseId' --repo fullaware/pi-calm)
+RUN=""
+for i in $(seq 1 30); do
+  RUN=$(gh run list --workflow release.yml --limit 1 --json databaseId \
+    -q '.[0].databaseId' --repo fullaware/pi-calm 2>/dev/null || true)
+  [ -n "$RUN" ] && break
+  sleep 2
+done
+[ -n "$RUN" ] || { echo "no workflow run appeared for the tag"; exit 1; }
 gh run watch "$RUN" --exit-status --repo fullaware/pi-calm >/dev/null
 echo "Actions published $TAG"
 
