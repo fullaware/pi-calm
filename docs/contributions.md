@@ -29,8 +29,8 @@ First ask which side owns it.
 ## Remotes
 
 - `origin` — `git@github.com:fullaware/pi-calm.git`. **Canonical.**
-- `gitea` — `git.apps.fullaware.com/fullaware/pi-calm.git`. A mirror; push it
-  after anything lands on main.
+- `gitea` — a private mirror on the homelab. Push it after anything lands on
+  main. Its address lives in your clone, not in these docs.
 
 Both get the same commits. Nothing here force-pushes (see *Destructive*).
 
@@ -100,7 +100,7 @@ branch is safe; a force push over main is not.
 ## Ground rules
 
 - **No secrets in the tree.** `client_secret.json` ships inside the app bundle
-  and is gitignored; the gitea remote's token lives in the remote URL, not a
+  and is gitignored; the mirror remote's token lives in the remote URL, not a
   file. If you're about to commit a key, stop.
 - **No user paths in code.** Everything resolves through `~`
   (`FileManager`, `NSTemporaryDirectory`), so two machines behave the same.
