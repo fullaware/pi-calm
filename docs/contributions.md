@@ -80,8 +80,9 @@ First ask which side owns it.
    printf '0.x.y\n' > VERSION && ./scripts/release.sh
    ```
    `release.sh` builds, zips, and creates `v<VERSION>-arm64` on GitHub (the
-   arch suffix is real: Apple Silicon only). Afterwards keep exactly **one**
-   release on GitHub (delete the older ones), and refresh the installed copy:
+   arch suffix is real: Apple Silicon only). `release.sh` then keeps only the
+   three most recent releases — older ones are deleted with their tags — and
+   then refresh the installed copy:
    ```sh
    rm -rf /Applications/pi-calm.app && cp -R dist/pi-calm.app /Applications/
    open /Applications/pi-calm.app
@@ -116,5 +117,5 @@ branch is safe; a force push over main is not.
 - [ ] No secrets, no hardcoded `/Users/…` paths, no new runtime deps
 - [ ] Merged main into your branch; main fast-forwards
 - [ ] Pushed `origin`
-- [ ] If it ships: VERSION bumped, release published, old releases purged,
-      `/Applications` refreshed
+- [ ] If it ships: VERSION bumped, release published (old releases purged by
+      `release.sh`, which keeps the last three), `/Applications` refreshed
