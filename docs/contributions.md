@@ -1,0 +1,124 @@
+# Contributing to pi-calm
+
+How you and your team co-change this repo without stepping on each other or on
+each other's machines. Read this once, then keep the checklist at the bottom in
+view.
+
+## What this repo is
+
+A minimal native macOS chat UI for the [pi](https://pi.dev) coding harness:
+one Swift executable whose whole job is glue (windows, themes, processes,
+updates) around **one `WKWebView`** that renders the entire UI.
+
+| Path | What lives there |
+|------|------------------|
+| `Sources/pi-calm/Web/` | The UI: `index.html`, `style.css`, `app.js` (protocol, pages), `core.js` (pure helpers: markdown, formatting) |
+| `Sources/pi-calm/` | Swift glue: `AppDelegate` (RPC bridge, themes, gws, skills, updates), `main.swift` |
+| `Sources/PicalmCore/` | Testable Swift: JSON, the pi RPC process, session scan, themes |
+| `tests/core.test.mjs` | JS tests for `core.js` (`node --test tests/`) |
+| `Tests/PicalmCoreTests/` | Swift tests (`swift test`) |
+| `scripts/make_app.sh` | Builds `dist/pi-calm.app` |
+| `scripts/release.sh` | Zips the app, publishes the GitHub release |
+| `install.sh` | The `curl … \| sh` installer users run |
+| `docs/` | Guide, demo page, and per-day fix logs |
+
+Division of labour the code follows: **JS owns all UI and protocol logic;
+Swift owns the machine** (processes, files, themes, updates). New feature?
+First ask which side owns it.
+
+## Remotes
+
+- `origin` — `git@github.com:fullaware/pi-calm.git`. **Canonical.**
+- `gitea` — `git.apps.fullaware.com/fullaware/pi-calm.git`. A mirror; push it
+  after anything lands on main.
+
+Both get the same commits. Nothing here force-pushes (see *Destructive*).
+
+## The workflow
+
+1. **Branch off main.** Never commit straight to main.
+   ```sh
+   git fetch origin
+   git switch -c fix/<topic> origin/main      # or feat/<topic>
+   ```
+   One topic per branch. `fix/night-fixes-2026-12-25` was the pattern: a
+   short-lived branch collecting one batch of fixes.
+
+2. **Keep the gates green while you work**, not just at the end:
+   ```sh
+   node --test tests/                                            # JS helpers
+   DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
+   ./scripts/make_app.sh                                         # must succeed
+   ```
+   `make_app.sh` hard-fails on any Swift error — a red build means red ship.
+
+3. **Look at the app, don't trust the code.** The autotest hooks let a build
+   drive itself and screenshot itself:
+   ```sh
+   PICALM_EVAL="setTimeout(()=>document.getElementById('sessions-open').click(),2500)" \
+   PICALM_SHOT=/tmp/shot.png dist/pi-calm.app/Contents/MacOS/pi-calm
+   ```
+   Then *read the PNG*. Prompts you send the agent start with `TEST`.
+   Other hooks: `PICALM_OPEN=sessions|skills|extensions`, `PICALM_FOLDER=<path>`,
+   `PICALM_DEBUG=1` (logs RPC traffic to `/tmp/picalm-debug.log`).
+
+4. **Commit small and in the imperative**, message saying why, not what:
+   `gws install also sets its skills to auto-load`, not `update stuff`.
+   Tests and code move together: a changed helper updates its test in the
+   same commit.
+
+5. **Land it.** Merge main *into* your branch and resolve conflicts there, so
+   main only ever fast-forwards:
+   ```sh
+   git switch fix/<topic> && git merge main   # fix conflicts here
+   git switch main      && git merge fix/<topic>
+   git push origin main && git push gitea main
+   git push -u origin fix/<topic>             # keep the branch for review
+   ```
+
+6. **Ship a release** (this is also how `dist/` stays honest — `dist/` is
+   gitignored, so the committed tree and the shipped app must agree via a
+   release, never by hand):
+   ```sh
+   printf '0.x.y\n' > VERSION && ./scripts/release.sh
+   ```
+   `release.sh` builds, zips, and creates `v<VERSION>-arm64` on GitHub (the
+   arch suffix is real: Apple Silicon only). Afterwards keep exactly **one**
+   release on GitHub (delete the older ones), and refresh the installed copy:
+   ```sh
+   rm -rf /Applications/pi-calm.app && cp -R dist/pi-calm.app /Applications/
+   open /Applications/pi-calm.app
+   ```
+
+## Destructive changes need a second pair of eyes
+
+Anything that can't be undone by the next commit asks first, with a failback
+plan: force pushes, deleting releases/tags/branches, overwriting
+`/Applications/pi-calm.app`, rewriting git history. A bad merge resolved on a
+branch is safe; a force push over main is not.
+
+## Ground rules
+
+- **No secrets in the tree.** `client_secret.json` ships inside the app bundle
+  and is gitignored; the gitea remote's token lives in the remote URL, not a
+  file. If you're about to commit a key, stop.
+- **No user paths in code.** Everything resolves through `~`
+  (`FileManager`, `NSTemporaryDirectory`), so two machines behave the same.
+- **The stack is Swift + one webview + pi.** No new runtime dependency (no
+  npm install at run time, no python) without a very good reason in the commit
+  message.
+- **`dist/` and `.build/` are ignored.** Never commit them; rebuild instead.
+- **Themes and colours are CSS custom properties** pushed from Swift. New UI
+  colour? Add a variable in `Theme.json`, don't hardcode a hex.
+
+## Checklist before pushing
+
+- [ ] `node --test tests/` and `swift test` pass
+- [ ] `./scripts/make_app.sh` builds
+- [ ] You looked at a screenshot of the change, not just the diff
+- [ ] Tests updated for every helper you changed
+- [ ] No secrets, no hardcoded `/Users/…` paths, no new runtime deps
+- [ ] Merged main into your branch; main fast-forwards
+- [ ] Pushed `origin` **and** `gitea`
+- [ ] If it ships: VERSION bumped, release published, old releases purged,
+      `/Applications` refreshed
