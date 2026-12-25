@@ -181,8 +181,9 @@ webview to `PICALM_SHOT` (a path outside the repo). Other hooks:
 `PICALM_DEBUG=1` (→ `/tmp/picalm-debug.log`). Test prompts start with `TEST`
 so memory curation can drop them later.
 
-Release: bump `VERSION`, run `./scripts/release.sh` — it zips
-`dist/pi-calm.app` and publishes it as a GitHub release tagged `v<VERSION>-arm64`.
+Release: bump `VERSION`, run `./scripts/release.sh` — it tags
+`v<VERSION>-arm64` and GitHub Actions builds, publishes and installs it
+(Apple Silicon only; the last three releases are kept).
 
 ## Contributing
 
