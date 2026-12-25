@@ -17,6 +17,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var webView: WKWebView!
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        // Without a main menu, key equivalents (⌘C/⌘V/⌘X/⌘A, even ⌘Q) are
+        // never dispatched, so copy & paste in the web view did nothing.
+        // Minimal app + Edit menu wires them into the responder chain.
+        let mainMenu = NSMenu()
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "About pi-calm",
+            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+            keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Quit pi-calm",
+            action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let editItem = NSMenuItem()
+        mainMenu.addItem(editItem)
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")),
+                     keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")),
+                     keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)),
+                     keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)),
+                     keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)),
+                     keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All",
+                     action: #selector(NSText.selectAll(_:)),
+                     keyEquivalent: "a")
+        editItem.submenu = edit
+        NSApp.mainMenu = mainMenu
+
         let config = WKWebViewConfiguration()
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
         config.userContentController.addUserScript(WKUserScript(
@@ -483,6 +518,29 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
     }
 
+    // Same story for prompt(): without this it silently returns nil, so
+    // the sessions rename box never appeared.
+    func webView(_ webView: WKWebView,
+                 runJavaScriptTextInputPanelWithPrompt prompt: String,
+                 defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (String?) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = "pi-calm"
+        alert.informativeText = prompt
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
+        field.stringValue = defaultText ?? ""
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        if alert.runModal() == .alertFirstButtonReturn {
+            completionHandler(field.stringValue)
+        } else {
+            completionHandler(nil)
+        }
+    }
+
     /// PNG of the app window into the system temp directory — so renders
     /// can be checked after the fact without cluttering anything.
     func captureScreenshot(name: String) {
@@ -497,21 +555,11 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
               let d = NSBitmapImageRep(cgImage: img)
                 .representation(using: .png, properties: [:]) else { return }
         try? d.write(to: file)
-        // Hand the shot to pi so it can judge the render; the verdict
-        // lands in the chat as a normal reply.
-        if let body = try? JSONSerialization.data(withJSONObject: [
-            "type": "prompt",
-            "message": "Self-check: pi-calm captured this window right "
-              + "after rendering \(name). Judge the render: content "
-              + "complete and legible, layout intact? One line of verdict.",
-            "images": [["type": "image",
-                        "data": d.base64EncodedString(),
-                        "mimeType": "image/png"]],
-            "streamingBehavior": "followUp",
-        ]),
-           let line = String(data: body, encoding: .utf8) {
-            pi.send(line + "\n")
-        }
+        // No self-check prompt is sent to pi with the shot. An earlier
+        // version posted "judge this render" into the live session, and
+        // the verdict landed in the user's chat as a fake answer — test
+        // scaffolding has no business in the conversation. The PNG on
+        // disk is enough; the harness judges it out-of-band.
     }
 
     /// Read a .md / .html file and hand it to the side panel; the file

@@ -110,7 +110,13 @@ window.picalm = {
   },
   fontsize(pct) {
     const n = Math.max(80, Math.min(150, Number(pct) || 100));
+    // Expose the factor to CSS: zoom multiplies vh/vw and % lengths, so
+    // layout-critical sizes divide it back out (see style.css --fs).
+    document.documentElement.style.setProperty("--fs", String(n / 100));
     document.body.style.zoom = String(n / 100);
+    // The composer's height was measured at the old scale; re-grow it or the
+    // line overflows the stale box (clipped text + a scrollbar bar).
+    if (typeof autoGrow === "function") autoGrow();
     const s = $("font-scale");
     if (s) s.value = String(n);
     const v = $("font-scale-val");
@@ -203,9 +209,20 @@ function handle(rec) {
       }
       // Shell edits of a .md/.html file also earn the View-in-panel button.
       if (lastTool && lastTool.name === "bash") {
-        const m = (lastTool.args?.command || "")
-          .match(/[\w./~-]+\.(md|markdown|html)\b/i);
-        if (m) turnPaths.push(m[0]);
+        const cmd = lastTool.args?.command || "";
+        const m = cmd.match(/[\w./~-]+\.(md|markdown|html)\b/i);
+        if (m) {
+          let p = m[0];
+          // A relative path is relative to where the command ran, not
+          // the session folder — honor a `cd <dir> &&` prefix, or the
+          // button resolves against the wrong base and "Couldn't open".
+          if (!/^[~/]/.test(p)) {
+            const cd = cmd.match(
+              /(?:^|&&|;)\s*cd\s+(['"]?)([^\s&;]+)\1\s*(?:&&|;)/);
+            if (cd) p = cd[2].replace(/\/$/, "") + "/" + p;
+          }
+          turnPaths.push(p);
+        }
       }
       break;
     case "agent_settled":
@@ -225,15 +242,13 @@ function handle(rec) {
         b.textContent = "View in panel →";
         asst.appendChild(b);
       }
-      // Edits done: let pi judge the render (not plain viewer opens).
-      if (turnPaths.length) {
-        window.picalmSend({ type: "capture_doc",
-          name: turnPaths[turnPaths.length - 1].split("/").pop() });
-      }
       turnPaths = [];
       break;
     case "pi_exit":
       statusLine("Pi exited. Restart the app to reconnect.");
+      break;
+    case "pi_error":
+      statusLine((rec.error || "pi error") + ". Restart the app to reconnect.");
       break;
     case "models_ready":
       // Swift re-cached the list; ask it to push again.
@@ -262,7 +277,7 @@ function ensureAssistant() {
   currentAssistant = { el: div, text: "", thinking: "", meta: "" };
 }
 
-function renderAssistant() {
+function renderAssistant(pinThinking) {
   const a = currentAssistant;
   if (!a) return;
   const src = a.text;
@@ -278,6 +293,14 @@ function renderAssistant() {
   // would otherwise wipe an appended node.
   const meta = a.meta ? '<div class="msg-meta">' + esc(a.meta) + '</div>' : "";
   a.el.innerHTML = think + markdown(src) + meta;
+  // The reasoning box caps at 220px and scrolls internally, and replacing
+  // innerHTML resets it to the top every frame — so live thinking would
+  // stream invisibly below the fold. Pin it to the newest text while
+  // streaming; the final render leaves it at the top to re-read from start.
+  if (pinThinking) {
+    const r = a.el.querySelector(".reasoning");
+    if (r) r.scrollTop = r.scrollHeight;
+  }
   scrollDown();
 }
 
@@ -580,7 +603,7 @@ let renderQueued = false;
 function queueRender() {
   if (renderQueued) return;
   renderQueued = true;
-  requestAnimationFrame(() => { renderQueued = false; renderAssistant(); });
+  requestAnimationFrame(() => { renderQueued = false; renderAssistant(true); });
 }
 
 function fitIframe(frame) {
@@ -1402,6 +1425,7 @@ files = sorted(glob.glob(os.path.expanduser("~/.pi/agent/sessions/**/*.jsonl"),
                          recursive=True), key=os.path.getmtime, reverse=True)[:20]
 for f in files:
     cwd, first, n, model, prov = "", "", 0, "", ""
+    name = ""
     tok = 0
     try:
         with open(f) as fh:
@@ -1412,6 +1436,9 @@ for f in files:
                 if e.get("type") == "model_change":
                     model = e.get("modelId", "")
                     prov = e.get("provider", "")
+                if e.get("type") == "session_info":
+                    # pi's own rename (set_session_name / --name); last wins.
+                    name = (e.get("name") or "").replace("\\t", " ").strip() or name
                 m = e.get("message") or {}
                 r = m.get("role")
                 u = m.get("usage")
@@ -1428,7 +1455,7 @@ for f in files:
                                              if b.get("type") == "text")
     except Exception: pass
     title = (first or "(chat)").replace("\\n", " ").strip()[:70]
-    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov, str(tok)]))
+    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov, str(tok), name]))
 PYEOF`;
 
 let currentSessionPath = "";
@@ -1478,6 +1505,13 @@ async function continuePrevious() {
 async function loadSessionList() {
   const box = $("session-list");
   box.innerHTML = '<p class="hint">Loading…</p>';
+  // Which chat is live can change behind our back (/new, --continue);
+  // ask pi before painting so the "current" marker is honest.
+  try {
+    const st = await send({ type: "get_state" });
+    const p = st && st.data && st.data.sessionFile;
+    if (p) currentSessionPath = p;
+  } catch {}
   const rec = await send({ type: "bash", command: SESSION_SCAN,
     excludeFromContext: true });
   const out = (rec && rec.data && rec.data.output) || "";
@@ -1500,7 +1534,8 @@ async function loadSessionList() {
       div.className = "session-item";
       const t = document.createElement("div");
       t.className = "session-title";
-      t.textContent = it.title;
+      // A real name beats the first-message fallback.
+      t.textContent = it.name || it.title;
       const meta = document.createElement("div");
       meta.className = "session-meta";
       meta.textContent = [it.count + (it.count === 1 ? " message" : " messages"),
@@ -1509,6 +1544,32 @@ async function loadSessionList() {
         sessionAgo(it.mtime), it.model].filter(Boolean).join("  ·  ");
       div.appendChild(t);
       div.appendChild(meta);
+      if (it.path === currentSessionPath) {
+        // The chat the composer is talking into right now.
+        div.classList.add("current");
+        const cur = document.createElement("span");
+        cur.className = "session-current";
+        cur.textContent = "current";
+        meta.insertBefore(cur, meta.firstChild);
+        // Rename only works on the live session (pi writes the entry
+        // itself); open another chat first to rename that one.
+        const ren = document.createElement("button");
+        ren.className = "session-ren";
+        ren.title = "Rename this chat";
+        ren.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13"' +
+          ' aria-hidden="true"><path fill="currentColor"' +
+          ' d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z' +
+          'm20.71-7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0' +
+          'l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+        ren.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const name = prompt("Chat name", it.name || it.title);
+          if (!name || !name.trim()) return;
+          await send({ type: "set_session_name", name: name.trim() });
+          loadSessionList();
+        });
+        div.appendChild(ren);
+      }
       div.title = it.cwd || it.path;
       const del = document.createElement("button");
       del.className = "session-del";
@@ -1556,7 +1617,7 @@ function renderSessionDetail(it) {
   d.innerHTML = "";
   const title = document.createElement("div");
   title.className = "detail-title";
-  title.textContent = it.title;
+  title.textContent = it.name || it.title;
   title.title = it.title;
   d.appendChild(title);
   const rows = [["folder", sessionFolder(it.cwd) || it.cwd || "—"],

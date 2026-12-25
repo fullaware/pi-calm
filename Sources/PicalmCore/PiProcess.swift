@@ -332,6 +332,19 @@ public final class PiProcess {
             , "--session-dir", FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent(".pi/agent/sessions").path]
         p.currentDirectoryURL = cwdURL
+        // A working folder that doesn't exist (fresh machine, deleted
+        // ~/projects) makes posix_spawn fail — pi never starts, and every
+        // later stdin write hits a dead pipe. Create it on demand.
+        try? FileManager.default.createDirectory(at: cwdURL,
+                                                withIntermediateDirectories: true)
+        // A GUI-launched app gets launchd's minimal PATH, so a pi installed
+        // via npm (a `#!/usr/bin/env node` script) can't find node and exits
+        // before its first read. Prepend the usual node/homebrew locations;
+        // the login shell still layers the user's own PATH on top.
+        var env = ProcessInfo.processInfo.environment
+        let extraPath = "/opt/homebrew/bin:/usr/local/bin"
+        env["PATH"] = (env["PATH"].map { extraPath + ":" + $0 }) ?? extraPath
+        p.environment = env
 
         let out = Pipe(), err = Pipe(), inPipe = Pipe()
         p.standardInput = inPipe
@@ -390,7 +403,25 @@ public final class PiProcess {
         if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
             debugLog("⇒ " + line)
         }
-        stdin?.write(data)
+        guard let stdin else { return }
+        // The child can die before or between writes — a `pi` that fails at
+        // startup exits before its first read, and the write end of its stdin
+        // pipe goes dead with it. FileHandle.write(_:) raises an ObjC
+        // exception on a closed pipe (and the underlying write() raises
+        // SIGPIPE); either one aborts the app. The throwing variant reports
+        // EPIPE instead, so surface the failure to the UI and stay alive.
+        guard process?.isRunning ?? false else {
+            onLine?("{\"type\":\"pi_error\",\"error\":\"pi exited unexpectedly\"}")
+            return
+        }
+        do {
+            try stdin.write(contentsOf: data)
+        } catch {
+            if ProcessInfo.processInfo.environment["PICALM_DEBUG"] == "1" {
+                debugLog("send failed: \(error.localizedDescription)")
+            }
+            onLine?("{\"type\":\"pi_error\",\"error\":\"pi exited unexpectedly\"}")
+        }
     }
 
     private func consume(_ fh: FileHandle) {

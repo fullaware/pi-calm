@@ -65,4 +65,10 @@ VER=$(cat VERSION 2>/dev/null | tr -d '[:space:]')
 sed -i '' "s/__VER__/$VER/" "$APP/Contents/Info.plist"
 
 codesign --force --sign - "$APP" 2>/dev/null || true
+# Replacing /Applications/pi-calm.app in place leaves LaunchServices with a
+# stale registration of the old bundle, and `open -a pi-calm file.md` then
+# shows "cannot open files in the Markdown / HTML format" instead of
+# reaching the open handler. Re-register the installed copy after a build.
+LSR=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+[ -d /Applications/pi-calm.app ] && "$LSR" -f /Applications/pi-calm.app 2>/dev/null
 echo "Built $APP"

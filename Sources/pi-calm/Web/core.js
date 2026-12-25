@@ -204,7 +204,7 @@ function parseSessionLine(line) {
   return { path: p[0], cwd: p[1] || "", title: p[2] || "(chat)",
     count: parseInt(p[3], 10) || 0, mtime: parseInt(p[4], 10) || 0,
     model: p[5] || "", provider: p[6] || "",
-    tokens: parseInt(p[7], 10) || 0 };
+    tokens: parseInt(p[7], 10) || 0, name: p[8] || "" };
 }
 
 // Human folder for a chat: ~/projects/… for anything under the default
