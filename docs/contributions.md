@@ -33,7 +33,8 @@ First ask which side owns it.
 
 ## The workflow
 
-1. **Branch off main.** Never commit straight to main.
+1. **Branch off main.** Never commit straight to main — every change arrives
+   through a branch and a pull request.
    ```sh
    git fetch origin
    git switch -c fix/<topic> origin/main      # or feat/<topic>
@@ -64,14 +65,16 @@ First ask which side owns it.
    Tests and code move together: a changed helper updates its test in the
    same commit.
 
-5. **Land it.** Merge main *into* your branch and resolve conflicts there, so
-   main only ever fast-forwards:
+5. **Land it through a pull request.** Main only ever moves by merge:
    ```sh
-   git switch fix/<topic> && git merge main   # fix conflicts here
-   git switch main      && git merge fix/<topic>
-   git push origin main
-   git push -u origin fix/<topic>             # keep the branch for review
+   git switch fix/<topic> && git merge main   # resolve conflicts here first
+   git push -u origin fix/<topic>
+   gh pr create --fill
+   gh pr merge fix/<topic> --merge --delete-branch
+   git switch main && git pull
    ```
+   The PR is the review surface: anyone can read the diff and comment before
+   it merges. Merging locally without a PR is the exception, not the rule.
 
 6. **Ship a release** (this is also how `dist/` stays honest — `dist/` is
    gitignored, so the committed tree and the shipped app must agree via a
@@ -116,6 +119,7 @@ branch is safe; a force push over main is not.
 - [ ] Tests updated for every helper you changed
 - [ ] No secrets, no hardcoded `/Users/…` paths, no new runtime deps
 - [ ] Merged main into your branch; main fast-forwards
+- [ ] Landed via PR: branch pushed, PR opened, merged, branch deleted
 - [ ] Pushed `origin`
 - [ ] If it ships: VERSION bumped, release published (old releases purged by
       `release.sh`, which keeps the last three), `/Applications` refreshed
