@@ -74,6 +74,112 @@ public final class PiProcess {
             .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
     }
 
+    /// Session inventory in Swift: the fields the UI reads off each chat
+    /// (path, cwd, title, counts, mtime, model, tokens), newest first.
+    public func sessionsJSON() -> String {
+        let fm = FileManager.default
+        let root = fm.homeDirectoryForCurrentUser
+            .appendingPathComponent(".pi/agent/sessions")
+        guard let en = fm.enumerator(at: root,
+            includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return "[]" }
+        var files: [URL] = []
+        for case let u as URL in en where u.pathExtension == "jsonl" {
+            files.append(u)
+        }
+        func mtime(_ u: URL) -> Date {
+            (try? u.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate) ?? .distantPast
+        }
+        files.sort { mtime($0) > mtime($1) }
+        var out: [[String: Any]] = []
+        for f in files.prefix(20) {
+            guard let text = try? String(contentsOf: f, encoding: .utf8)
+            else { continue }
+            var cwd = "", first = "", model = "", prov = "", name = ""
+            var n = 0, tok = 0
+            for line in text.split(separator: "\n") {
+                guard let d = (try? JSONSerialization.jsonObject(
+                    with: Data(line.utf8))) as? [String: Any] else { continue }
+                let type = d["type"] as? String ?? ""
+                if type == "session" { cwd = d["cwd"] as? String ?? "" }
+                if type == "model_change" {
+                    model = d["modelId"] as? String ?? ""
+                    prov = d["provider"] as? String ?? ""
+                }
+                if type == "session_info" {
+                    // pi's own rename (set_session_name / --name); last wins.
+                    let n = (d["name"] as? String ?? "")
+                        .trimmingCharacters(in: .whitespaces)
+                    if !n.isEmpty { name = n }
+                }
+                guard let m = d["message"] as? [String: Any] else { continue }
+                let role = m["role"] as? String ?? ""
+                if role == "user" || role == "assistant" { n += 1 }
+                if role == "user" && first.isEmpty {
+                    if let s = m["content"] as? String { first = s }
+                    else if let a = m["content"] as? [Any] {
+                        first = a.compactMap {
+                            ($0 as? [String: Any])?["text"] as? String
+                        }.joined(separator: " ")
+                    }
+                }
+                if let u = m["usage"] as? [String: Any] {
+                    tok = (u["input"] as? Int ?? 0)
+                        + (u["cacheRead"] as? Int ?? 0)
+                        + (u["cacheWrite"] as? Int ?? 0)
+                }
+            }
+            let title = first
+                .replacingOccurrences(of: "\n", with: " ")
+                .trimmingCharacters(in: .whitespaces)
+            out.append([
+                "path": f.path, "cwd": cwd,
+                "title": title.isEmpty ? "(chat)" : String(title.prefix(70)),
+                "count": n, "mtime": Int(mtime(f).timeIntervalSince1970),
+                "model": model, "provider": prov, "tokens": tok,
+                "name": name,
+            ])
+        }
+        guard let raw = try? JSONSerialization.data(withJSONObject: out),
+              let s = String(data: raw, encoding: .utf8) else { return "[]" }
+        return s
+    }
+
+    /// Flip disable-model-invocation to false for exactly the skills that
+    /// skills-lock.json lists: npx skills add marks them manual, and pi-calm
+    /// wants the gws set auto-loaded.
+    public func autoloadLockedSkills() {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+        guard let lockText = try? String(
+                contentsOf: home.appendingPathComponent("skills-lock.json"),
+                encoding: .utf8),
+            let lock = (try? JSONSerialization.jsonObject(
+                with: Data(lockText.utf8))) as? [String: Any],
+            let skills = lock["skills"] as? [String: Any] else { return }
+        let want = "disable-model-invocation: false"
+        for name in skills.keys {
+            let p = home.appendingPathComponent(".agents/skills/\(name)/SKILL.md")
+            guard let text = try? String(contentsOf: p, encoding: .utf8) else {
+                continue
+            }
+            var lines = text.split(separator: "\n",
+                                   omittingEmptySubsequences: false)
+                .map(String.init)
+            if lines.contains(where: { $0.hasPrefix("disable-model-invocation:") }) {
+                lines = lines.map { $0.hasPrefix("disable-model-invocation:")
+                    ? want : $0 }
+            } else if let close = lines.firstIndex(of: "---").flatMap({
+                lines[$0...].dropFirst().firstIndex(of: "---")
+            }) {
+                lines.insert(want, at: close)
+            } else { continue }
+            try? lines.joined(separator: "\n")
+                .write(to: p, atomically: true, encoding: .utf8)
+        }
+    }
+
     public func skillsInfoJSON() -> String {
         let home = FileManager.default.homeDirectoryForCurrentUser
         var seen = Set<String>()

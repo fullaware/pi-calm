@@ -82,6 +82,18 @@ window.picalm = {
     }
   },
   status(msg) { statusLine(String(msg)); },
+  sessions(json) {
+    let items = [];
+    try { items = typeof json === "string" ? JSON.parse(json) : json; }
+    catch { return; }
+    renderSessionItems(items);
+    if (pendingResume) {
+      const p = pendingResume;
+      pendingResume = "";
+      const cur = items.find((i) => i.path === p);
+      if (cur) switchTo(cur);
+    }
+  },
   doc(json) {
     try {
       const d = typeof json === "string" ? JSON.parse(json) : json;
@@ -858,7 +870,8 @@ $("setup-install").addEventListener("click", async () => {
   if (on.has("gws")) parts.push("(command -v gws >/dev/null"
     + " || brew install googleworkspace-cli)"
     + ' && cd "$HOME" && npx -y skills add'
-    + " https://github.com/googleworkspace/cli");
+    + " https://github.com/googleworkspace/cli"
+   );
   closeSetup();
   if (!parts.length) return;
   statusLine("Setting up pi-calm… (npm can take a minute)");
@@ -937,7 +950,8 @@ function renderGoogle() {
       !gwsInfo.gws ? { label: "Install",
         cmd: "brew install googleworkspace-cli"
           + ' && cd "$HOME" && npx -y skills add'
-          + " https://github.com/googleworkspace/cli" }
+          + " https://github.com/googleworkspace/cli"
+          }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade", cmd: "brew upgrade googleworkspace-cli" }
         : "ok"],
@@ -1007,6 +1021,10 @@ async function gwsCommand(command, label) {
   statusLine(label + "… (browser consent may open)");
   const rec = await send({ type: "bash", command });
   window.picalmSend({ type: "request_gws" });
+  // npx skills add marks everything manual; the locked set wants auto-load.
+  if (rec && rec.success !== false && command.includes("skills add")) {
+    window.picalmSend({ type: "gws_skills_autoload" });
+  }
   statusLine(rec && rec.success !== false
     ? label + " done."
     : label + " failed: " + ((rec && rec.error) || "unknown error"));
@@ -1415,50 +1433,11 @@ async function removeExtension(src, isDir) {
 
 // ---------------------------------------------------------------- sessions
 
-// One python3 scan (a single RPC bash call) over the whole session store.
-// Emits TSV: path, cwd, title (first user message), message count,
-// mtime epoch, last model. No backticks or ${} inside — it lives in a JS
-// template literal and a quoted heredoc.
-const SESSION_SCAN = `python3 - <<'PYEOF'
-import json, os, glob
-files = sorted(glob.glob(os.path.expanduser("~/.pi/agent/sessions/**/*.jsonl"),
-                         recursive=True), key=os.path.getmtime, reverse=True)[:20]
-for f in files:
-    cwd, first, n, model, prov = "", "", 0, "", ""
-    name = ""
-    tok = 0
-    try:
-        with open(f) as fh:
-            for line in fh:
-                try: e = json.loads(line)
-                except Exception: continue
-                if e.get("type") == "session": cwd = e.get("cwd", "")
-                if e.get("type") == "model_change":
-                    model = e.get("modelId", "")
-                    prov = e.get("provider", "")
-                if e.get("type") == "session_info":
-                    # pi's own rename (set_session_name / --name); last wins.
-                    name = (e.get("name") or "").replace("\\t", " ").strip() or name
-                m = e.get("message") or {}
-                r = m.get("role")
-                u = m.get("usage")
-                if u:
-                    tok = (u.get("input", 0) + u.get("cacheRead", 0)
-                           + u.get("cacheWrite", 0))
-                if r in ("user", "assistant"):
-                    n += 1
-                    if r == "user" and not first:
-                        c = m.get("content")
-                        if isinstance(c, str): first = c
-                        elif isinstance(c, list):
-                            first = " ".join(b.get("text", "") for b in c
-                                             if b.get("type") == "text")
-    except Exception: pass
-    title = (first or "(chat)").replace("\\n", " ").strip()[:70]
-    print("\\t".join([f, cwd, title, str(n), str(int(os.path.getmtime(f))), model, prov, str(tok), name]))
-PYEOF`;
+// Swift scans the session store and answers a "sessions" request with the
+// item list; no shell involved.
 
 let currentSessionPath = "";
+let pendingResume = "";
 
 // Sessions live on a full-width page like Skills and Extensions; the rail
 // icon toggles it.
@@ -1493,18 +1472,18 @@ async function continuePrevious() {
   const path = (st && st.data && st.data.sessionFile) || "";
   currentSessionPath = path;
   if (!path) return;
-  const rec = await send({ type: "bash", command: SESSION_SCAN,
-    excludeFromContext: true });
-  const out = (rec && rec.data && rec.data.output) || "";
-  const items = out.split("\n").map((l) => l.trim()).filter(Boolean)
-    .map(parseSessionLine).filter(Boolean);
-  const cur = items.find((i) => i.path === path);
-  if (cur) await switchTo(cur);
+  pendingResume = path;
+  window.picalmSend({ type: "sessions" });
 }
 
 async function loadSessionList() {
+  $("session-list").innerHTML = '<p class="hint">Loading…</p>';
+  window.picalmSend({ type: "sessions" });
+}
+
+// The "sessions" handler answers with the item list Swift scanned.
+async function renderSessionItems(items) {
   const box = $("session-list");
-  box.innerHTML = '<p class="hint">Loading…</p>';
   // Which chat is live can change behind our back (/new, --continue);
   // ask pi before painting so the "current" marker is honest.
   try {
@@ -1512,11 +1491,6 @@ async function loadSessionList() {
     const p = st && st.data && st.data.sessionFile;
     if (p) currentSessionPath = p;
   } catch {}
-  const rec = await send({ type: "bash", command: SESSION_SCAN,
-    excludeFromContext: true });
-  const out = (rec && rec.data && rec.data.output) || "";
-  const items = out.split("\n").map((l) => l.trim()).filter(Boolean)
-    .map(parseSessionLine).filter(Boolean);
   box.innerHTML = "";
   if (!items.length) {
     box.innerHTML = '<p class="hint">No past chats yet.</p>';

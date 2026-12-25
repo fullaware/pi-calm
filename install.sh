@@ -23,6 +23,8 @@ dest="/Applications"
 mkdir -p "$dest"
 rm -rf "$dest/pi-calm.app"
 mv "$tmp/pi-calm.app" "$dest/pi-calm.app"
+# Ad-hoc signed: drop any quarantine flag so Gatekeeper never objects.
+xattr -d com.apple.quarantine "$dest/pi-calm.app" 2>/dev/null || true
 
 echo "installed $dest/pi-calm.app (v$ver)"
 open "$dest/pi-calm.app"

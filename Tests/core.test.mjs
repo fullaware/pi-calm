@@ -145,21 +145,6 @@ test("groupByFolder: groups by folder, keeps newest-first order", () => {
 
 // ---------------------------------------------------------------- sessions
 
-test("parseSessionLine: full TSV row", () => {
-  const it = core.parseSessionLine(
-    "/s/--p--/2026-01-01T10_00.jsonl\t" + H + "/projects\thello world\t42\t1767225600\tpensive");
-  assert.equal(it.path, "/s/--p--/2026-01-01T10_00.jsonl");
-  assert.equal(it.title, "hello world");
-  assert.equal(it.count, 42);
-  assert.equal(it.mtime, 1767225600);
-  assert.equal(it.model, "pensive");
-});
-
-test("parseSessionLine: short/garbage rows are dropped", () => {
-  assert.equal(core.parseSessionLine(""), null);
-  assert.equal(core.parseSessionLine("only\tone"), null);
-});
-
 test("sessionFolder: projects paths shorten, others use last component", () => {
   assert.equal(core.sessionFolder(H + "/projects"), "~/projects");
   assert.equal(core.sessionFolder(H + "/projects/pi-calm"), "~/projects/pi-calm");
