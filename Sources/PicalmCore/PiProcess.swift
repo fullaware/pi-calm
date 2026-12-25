@@ -38,7 +38,13 @@ public final class PiProcess {
     var piPath: String {
         if let p = ProcessInfo.processInfo.environment["PI_PATH"] { return p }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return "\(home)/.pi/agent/bin/pi"
+        // The official installer puts pi in ~/.pi/agent/bin; homebrew puts it
+        // in the prefix. Probe both before falling back.
+        let candidates = ["\(home)/.pi/agent/bin/pi",
+                          "/opt/homebrew/bin/pi", "/usr/local/bin/pi"]
+        return candidates.first {
+            FileManager.default.isExecutableFile(atPath: $0)
+        } ?? candidates[0]
     }
 
     // ~/.pi/agent/models.json — the user's own providers and models. Opened

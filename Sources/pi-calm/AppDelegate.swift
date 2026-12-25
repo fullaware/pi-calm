@@ -227,10 +227,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    var webLoaded = false
+    var pendingDocs: [URL] = []
+
+    // `open -a pi-calm file.md` and Finder's Open With deliver an open
+    // event, not argv; without this handler NSDocumentController shows a
+    // bare "cannot open files in the Markdown / HTML format" alert.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for u in urls {
+            guard ["md", "markdown", "html", "htm"].contains(
+                u.pathExtension.lowercased()) else { continue }
+            if webLoaded { postDoc(u) } else { pendingDocs.append(u) }
+        }
+    }
+
     func webView(_ webView: WKWebView, didFinish: WKNavigation!) {
         // The startup applyTheme ran against about:blank; set the theme
         // attribute now that the document exists.
         applyTheme()
+        webLoaded = true
+        for u in pendingDocs { postDoc(u) }
+        pendingDocs = []
         // A file passed on the command line (or via Finder's Open With)
         // opens straight in the side panel.
         if let d = CommandLine.arguments.dropFirst().first,

@@ -47,10 +47,12 @@ curl -fsSL https://raw.githubusercontent.com/fullaware/pi-calm/main/install.sh |
 
 Fetches the latest GitHub release, installs `pi-calm.app` into `/Applications`
 (or `~/Applications` when that isn't writable) and launches it. Re-running the
-same command updates an existing install. To build from source instead: macOS
-on Apple Silicon — builds and release tags are `-arm64` only — and a Swift
-toolchain (Xcode or Command Line Tools). Everything else the app can install
-for you.
+same command updates an existing install. The bundle is ad-hoc signed, not
+notarized: if Gatekeeper objects, right-click → Open once, or
+`xattr -d com.apple.quarantine /Applications/pi-calm.app`. To build from
+source instead: macOS on Apple Silicon — builds and release tags are `-arm64`
+only — and a Swift toolchain (Xcode or Command Line Tools). Everything else
+the app can install for you.
 
 ```sh
 git clone git@github.com:fullaware/pi-calm.git
