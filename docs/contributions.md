@@ -28,11 +28,8 @@ First ask which side owns it.
 
 ## Remotes
 
-- `origin` — `git@github.com:fullaware/pi-calm.git`. **Canonical.**
-- `gitea` — a private mirror on the homelab. Push it after anything lands on
-  main. Its address lives in your clone, not in these docs.
-
-Both get the same commits. Nothing here force-pushes (see *Destructive*).
+- `origin` — `git@github.com:fullaware/pi-calm.git`. **Canonical.** Nothing
+  here force-pushes (see *Destructive*).
 
 ## The workflow
 
@@ -72,7 +69,7 @@ Both get the same commits. Nothing here force-pushes (see *Destructive*).
    ```sh
    git switch fix/<topic> && git merge main   # fix conflicts here
    git switch main      && git merge fix/<topic>
-   git push origin main && git push gitea main
+   git push origin main
    git push -u origin fix/<topic>             # keep the branch for review
    ```
 
@@ -100,8 +97,7 @@ branch is safe; a force push over main is not.
 ## Ground rules
 
 - **No secrets in the tree.** `client_secret.json` ships inside the app bundle
-  and is gitignored; the mirror remote's token lives in the remote URL, not a
-  file. If you're about to commit a key, stop.
+  and is gitignored. If you're about to commit a key, stop.
 - **No user paths in code.** Everything resolves through `~`
   (`FileManager`, `NSTemporaryDirectory`), so two machines behave the same.
 - **The stack is Swift + one webview + pi.** No new runtime dependency (no
@@ -119,6 +115,6 @@ branch is safe; a force push over main is not.
 - [ ] Tests updated for every helper you changed
 - [ ] No secrets, no hardcoded `/Users/…` paths, no new runtime deps
 - [ ] Merged main into your branch; main fast-forwards
-- [ ] Pushed `origin` **and** `gitea`
+- [ ] Pushed `origin`
 - [ ] If it ships: VERSION bumped, release published, old releases purged,
       `/Applications` refreshed
