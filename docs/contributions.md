@@ -18,7 +18,8 @@ updates) around **one `WKWebView`** that renders the entire UI.
 | `tests/core.test.mjs` | JS tests for `core.js` (`node --test tests/`) |
 | `Tests/PicalmCoreTests/` | Swift tests (`swift test`) |
 | `scripts/make_app.sh` | Builds `dist/pi-calm.app` |
-| `scripts/release.sh` | Zips the app, publishes the GitHub release |
+| `scripts/release.sh` | Tags a release, waits on Actions, installs the artifact |
+| `.github/workflows/release.yml` | Builds and publishes the release on tag push |
 | `install.sh` | The `curl … \| sh` installer users run |
 | `docs/` | Guide, demo page, and per-day fix logs |
 
@@ -84,11 +85,13 @@ First ask which side owns it.
      && ./scripts/release.sh
    ```
    `release.sh` tags `v<VERSION>-arm64` and pushes it; the `release` workflow
-   (`.github/workflows/release.yml`, on a macos-14 runner) builds the app,
+   (`.github/workflows/release.yml`, on a macOS runner) builds the app,
    zips it, publishes the release and keeps only the three most recent —
    older ones go with their tags. The script then watches the run, downloads
    the artifact and refreshes `/Applications/pi-calm.app`. The arch suffix is
-   real: Apple Silicon only. The gws OAuth client ships inside the bundle
+   real: Apple Silicon only. If the build fails the tag is wrong: delete it
+   (`git tag -d <tag>` and `git push origin :refs/tags/<tag>`), fix on a
+   branch, merge, re-run — the tag must sit on the commit that builds green. The gws OAuth client ships inside the bundle
    from the `CLIENT_SECRET_JSON` repo secret, since it is gitignored.
 
 ## Destructive changes need a second pair of eyes
@@ -121,5 +124,5 @@ branch is safe; a force push over main is not.
 - [ ] Main merged into your branch; conflicts resolved before the PR
 - [ ] Landed via PR: branch pushed, PR opened, merged, branch deleted
 - [ ] Pushed `origin`
-- [ ] If it ships: VERSION bumped, release published (old releases purged by
-      `release.sh`, which keeps the last three), `/Applications` refreshed
+- [ ] If it ships: VERSION bumped, `release.sh` run — Actions builds and
+      publishes (keeping the last three), `/Applications` refreshed
