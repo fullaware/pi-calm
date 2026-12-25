@@ -183,6 +183,7 @@ so memory curation can drop them later.
 
 Release: bump `VERSION`, run `./scripts/release.sh` — it zips
 `dist/pi-calm.app` and publishes it as a GitHub release tagged `v<VERSION>-arm64`.
+
 ## Contributing
 
 Branches, gates, merge order, releases and the push checklist: see
