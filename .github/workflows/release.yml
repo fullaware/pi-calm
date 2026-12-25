@@ -1,0 +1,41 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      # The OAuth client ships inside the bundle but stays out of git; the
+      # base64 copy lives in repo secrets so runners can seed it.
+      - name: Restore gws client secret
+        run: |
+          mkdir -p "$HOME/.config/gws"
+          printf '%s' "$CLIENT_SECRET_JSON" | base64 -d \
+            > "$HOME/.config/gws/client_secret.json"
+        env:
+          CLIENT_SECRET_JSON: ${{ secrets.CLIENT_SECRET_JSON }}
+
+      - name: Build
+        run: ./scripts/make_app.sh
+
+      - name: Package
+        run: (cd dist && zip -qry pi-calm-arm64.zip pi-calm.app)
+
+      - name: Publish release, keep the last three
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          TITLE="${TAG#v}"; TITLE="${TITLE%-arm64}"
+          gh release create "$TAG" dist/pi-calm-arm64.zip \
+            --title "pi-calm $TITLE (arm64)" \
+            --notes "Built by Actions from ${GITHUB_SHA} — Apple Silicon only; open via System Settings > Privacy if Gatekeeper objects."
+          gh release list --limit 100 | tail -n +2 | awk -F'\t' '{print $3}' \
+            | tail -n +4 | while read -r t; do
+            [ -n "$t" ] && gh release delete "$t" --cleanup-tag -y \
+              </dev/null >/dev/null 2>&1 || true
+          done

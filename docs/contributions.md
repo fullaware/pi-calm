@@ -76,20 +76,20 @@ First ask which side owns it.
    The PR is the review surface: anyone can read the diff and comment before
    it merges. Merging locally without a PR is the exception, not the rule.
 
-6. **Ship a release** (this is also how `dist/` stays honest — `dist/` is
-   gitignored, so the committed tree and the shipped app must agree via a
-   release, never by hand):
+6. **Ship a release.** `dist/` is gitignored, so the committed tree and the
+   shipped app must agree via a release, never by hand — and the release is
+   built by GitHub Actions, not by your machine:
    ```sh
-   printf '0.x.y\n' > VERSION && ./scripts/release.sh
+   printf '0.x.y\n' > VERSION && git commit -am "release 0.x.y" \
+     && ./scripts/release.sh
    ```
-   `release.sh` builds, zips, and creates `v<VERSION>-arm64` on GitHub (the
-   arch suffix is real: Apple Silicon only). `release.sh` then keeps only the
-   three most recent releases — older ones are deleted with their tags — and
-   then refresh the installed copy:
-   ```sh
-   rm -rf /Applications/pi-calm.app && cp -R dist/pi-calm.app /Applications/
-   open /Applications/pi-calm.app
-   ```
+   `release.sh` tags `v<VERSION>-arm64` and pushes it; the `release` workflow
+   (`.github/workflows/release.yml`, on a macos-14 runner) builds the app,
+   zips it, publishes the release and keeps only the three most recent —
+   older ones go with their tags. The script then watches the run, downloads
+   the artifact and refreshes `/Applications/pi-calm.app`. The arch suffix is
+   real: Apple Silicon only. The gws OAuth client ships inside the bundle
+   from the `CLIENT_SECRET_JSON` repo secret, since it is gitignored.
 
 ## Destructive changes need a second pair of eyes
 
