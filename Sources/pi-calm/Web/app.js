@@ -835,7 +835,8 @@ $("setup-install").addEventListener("click", async () => {
   if (on.has("gws")) parts.push("(command -v gws >/dev/null"
     + " || brew install googleworkspace-cli)"
     + ' && cd "$HOME" && npx -y skills add'
-    + " https://github.com/googleworkspace/cli");
+    + " https://github.com/googleworkspace/cli"
+    + GWS_SKILLS_AUTOLOAD);
   closeSetup();
   if (!parts.length) return;
   statusLine("Setting up pi-calm… (npm can take a minute)");
@@ -879,6 +880,26 @@ const GWS_WHY = {
     + " Installing it also drops the CLI's agent skills into ~/.agents/skills.",
 };
 
+// The skills adder marks everything manual; pi-calm wants the gws skills
+// auto-loaded, so flip the flag on exactly the locked set.
+const GWS_SKILLS_AUTOLOAD =
+  " && python3 - <<'PY'\n"
+  + "import json, os\n"
+  + 'home = os.path.expanduser("~")\n'
+  + 'lock = json.load(open(os.path.join(home, "skills-lock.json")))\n'
+  + 'for name in lock.get("skills", {}):\n'
+  + '    p = os.path.join(home, ".agents", "skills", name, "SKILL.md")\n'
+  + '    if not os.path.exists(p): continue\n'
+  + '    lines = open(p).read().split("\\n")\n'
+  + '    if any(l.startswith("disable-model-invocation:") for l in lines):\n'
+  + '        lines = [("disable-model-invocation: false"\n'
+  + '                 if l.startswith("disable-model-invocation:") else l)\n'
+  + '                 for l in lines]\n'
+  + '    else:\n'
+  + '        lines.insert(lines.index("---", 1), "disable-model-invocation: false")\n'
+  + '    open(p, "w").write("\\n".join(lines))\n'
+  + "PY\n";
+
 function renderGoogle() {
   const el = $("gws-status");
   if (!el) return;
@@ -914,7 +935,8 @@ function renderGoogle() {
       !gwsInfo.gws ? { label: "Install",
         cmd: "brew install googleworkspace-cli"
           + ' && cd "$HOME" && npx -y skills add'
-          + " https://github.com/googleworkspace/cli" }
+          + " https://github.com/googleworkspace/cli"
+          + GWS_SKILLS_AUTOLOAD }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade", cmd: "brew upgrade googleworkspace-cli" }
         : "ok"],
