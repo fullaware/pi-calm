@@ -118,7 +118,7 @@ branch is safe; a force push over main is not.
 - [ ] You looked at a screenshot of the change, not just the diff
 - [ ] Tests updated for every helper you changed
 - [ ] No secrets, no hardcoded `/Users/…` paths, no new runtime deps
-- [ ] Merged main into your branch; main fast-forwards
+- [ ] Main merged into your branch; conflicts resolved before the PR
 - [ ] Landed via PR: branch pushed, PR opened, merged, branch deleted
 - [ ] Pushed `origin`
 - [ ] If it ships: VERSION bumped, release published (old releases purged by
