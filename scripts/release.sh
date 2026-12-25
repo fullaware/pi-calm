@@ -11,15 +11,19 @@ git tag "$TAG"
 git push -q origin "$TAG"
 echo "pushed $TAG — Actions is building"
 
+SHA=$(git rev-parse HEAD)
 RUN=""
 for i in $(seq 1 30); do
-  RUN=$(gh run list --workflow release.yml --limit 1 --json databaseId \
-    -q '.[0].databaseId' --repo fullaware/pi-calm 2>/dev/null || true)
+  RUN=$(gh run list --workflow release.yml --limit 5 \
+    --json databaseId,headSha \
+    -q ".[] | select(.headSha == \"$SHA\") | .databaseId" \
+    --repo fullaware/pi-calm 2>/dev/null | head -1 || true)
   [ -n "$RUN" ] && break
   sleep 2
 done
 [ -n "$RUN" ] || { echo "no workflow run appeared for the tag"; exit 1; }
-gh run watch "$RUN" --exit-status --repo fullaware/pi-calm >/dev/null
+gh run watch "$RUN" --exit-status --repo fullaware/pi-calm >/dev/null \
+  || { gh run view "$RUN" --repo fullaware/pi-calm | tail -6; exit 1; }
 echo "Actions published $TAG"
 
 gh release download "$TAG" --pattern pi-calm-arm64.zip --dir dist \
