@@ -15,7 +15,7 @@ updates) around **one `WKWebView`** that renders the entire UI.
 | `Sources/pi-calm/Web/` | The UI: `index.html`, `style.css`, `app.js` (protocol, pages), `core.js` (pure helpers: markdown, formatting) |
 | `Sources/pi-calm/` | Swift glue: `AppDelegate` (RPC bridge, themes, gws, skills, updates), `main.swift` |
 | `Sources/PicalmCore/` | Testable Swift: JSON, the pi RPC process, session scan, themes |
-| `tests/core.test.mjs` | JS tests for `core.js` (`node --test tests/`) |
+| `tests/core.test.mjs` | JS tests for `core.js` (`node --test tests/core.test.mjs`) |
 | `Tests/PicalmCoreTests/` | Swift tests (`swift test`) |
 | `scripts/make_app.sh` | Builds `dist/pi-calm.app` |
 | `scripts/release.sh` | Tags a release, waits on Actions, installs the artifact |
@@ -45,7 +45,8 @@ First ask which side owns it.
 
 2. **Keep the gates green while you work**, not just at the end:
    ```sh
-   node --test tests/                                            # JS helpers
+   node --test tests/core.test.mjs                                # JS helpers
+   # (a bare directory arg fails on Node ≥ 24 — name the file)
    DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
    ./scripts/make_app.sh                                         # must succeed
    ```
@@ -116,7 +117,7 @@ branch is safe; a force push over main is not.
 
 ## Checklist before pushing
 
-- [ ] `node --test tests/` and `swift test` pass
+- [ ] `node --test tests/core.test.mjs` and `swift test` pass
 - [ ] `./scripts/make_app.sh` builds
 - [ ] You looked at a screenshot of the change, not just the diff
 - [ ] Tests updated for every helper you changed

@@ -165,7 +165,7 @@ Design rules:
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test   # PicalmCore (XCTest)
-node --test Tests/                                                   # Web/core.js logic
+node --test tests/core.test.mjs                                    # Web/core.js logic
 ```
 
 UI changes get an end-to-end check too — the app can drive itself:
