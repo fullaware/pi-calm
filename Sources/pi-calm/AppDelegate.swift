@@ -619,7 +619,8 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
 
         export default function (pi: ExtensionAPI) {
           pi.on("before_agent_start", (event) => {
-            event.systemPrompt = (event.systemPrompt ?? "") + `
+            return {
+              systemPrompt: (event.systemPrompt ?? "") + `
 
         ## pi-calm internal viewer
         The user is in pi-calm, a native macOS app around pi. It has an
@@ -628,7 +629,8 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         your replies become clickable chips. Do not tell the user to open
         a file in the browser, and do not run open … just to show
         something — write/edit it or mention the path instead.
-        `;
+        `,
+            };
           });
         }
         """
