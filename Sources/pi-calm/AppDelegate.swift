@@ -346,6 +346,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         postToWeb("skills", pi.skillsInfoJSON())
     }
 
+    // ---- shell commands outside pi ---------------------------------------
+
+    /// Run a shell command and post the result back as a pi-style `response`
+    /// record. First-launch setup has to work *before* pi exists, so the
+    /// machine work lives here instead of pi's RPC `bash` — which also keeps
+    /// installer output out of the conversation context.
+    func runShellCommand(_ command: String, id: String) {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+            p.arguments = ["-l", "-c", command]
+            p.currentDirectoryURL = FileManager.default
+                .homeDirectoryForCurrentUser
+            // Same PATH padding PiProcess uses, plus the pi installer's own
+            // bin dir: a GUI app inherits launchd's minimal PATH.
+            var env = ProcessInfo.processInfo.environment
+            let extra = "/opt/homebrew/bin:/usr/local/bin:"
+                + FileManager.default.homeDirectoryForCurrentUser
+                    .appendingPathComponent(".pi/agent/bin").path
+            env["PATH"] = (env["PATH"].map { extra + ":" + $0 }) ?? extra
+            p.environment = env
+            let pipe = Pipe()
+            // stderr merges into stdout: installers print progress there, and
+            // a full stderr buffer would deadlock the process.
+            p.standardOutput = pipe
+            p.standardError = pipe
+            do { try p.run() } catch {
+                self.postShellResult(id: id, success: false, output: "",
+                                     error: error.localizedDescription)
+                return
+            }
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            p.waitUntilExit()
+            let output = String(data: data, encoding: .utf8) ?? ""
+            let ok = p.terminationStatus == 0
+            self.postShellResult(id: id, success: ok, output: output,
+                                 error: ok ? nil
+                                   : "exit code \(p.terminationStatus)")
+        }
+    }
+
+    private func postShellResult(id: String, success: Bool, output: String,
+                                 error: String?) {
+        var rec: [String: Any] = [
+            "id": id, "type": "response", "command": "bash",
+            "success": success,
+            "data": ["output": output, "exitCode": 0],
+        ]
+        if let error { rec["error"] = error }
+        guard let json = try? JSONSerialization.data(withJSONObject: rec),
+              let s = String(data: json, encoding: .utf8) else { return }
+        postToWeb("pi", s)
+    }
+
     // ---- self-update from GitHub releases -------------------------------
 
     /// Latest release tag + zip URL; pushes an "update" event to the UI.
@@ -771,6 +826,12 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 // pi appeared after install: bring it up in the current folder
                 // and let the folder push replay that session.
                 delegate?.restartPi()
+                return
+            case "bash":
+                // Machine work: run outside pi, so first-launch setup works
+                // before pi exists (and output never enters the chat).
+                delegate?.runShellCommand(body["command"] as? String ?? "",
+                                          id: body["id"] as? String ?? "")
                 return
             case "set_skill_mode":
                 // Auto-load (model invokes) vs manual (/skill:name only):

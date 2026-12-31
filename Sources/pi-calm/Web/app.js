@@ -863,7 +863,13 @@ $("setup-install").addEventListener("click", async () => {
   // Harmless when brew is absent: both candidates miss, eval gets "".
   parts.push("eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
     + " || /usr/local/bin/brew shellenv)\"");
+  // The pi installer needs npm and refuses without a terminal on a machine
+  // that has no node — make sure one exists before running it.
+  if (on.has("pi")) parts.push("command -v npm >/dev/null || brew install node");
   if (on.has("pi")) parts.push("curl -fsSL https://pi.dev/install.sh | sh");
+  // The installer's pi lives in ~/.pi/agent/bin, which this shell only
+  // learns about on its next login — put it on PATH for the steps below.
+  if (on.has("pi")) parts.push("export PATH=\"$HOME/.pi/agent/bin:$PATH\"");
   for (const e of EXTENSIONS) {
     if (on.has("ext:" + e.src)) parts.push("pi install " + e.src);
   }
@@ -874,11 +880,23 @@ $("setup-install").addEventListener("click", async () => {
    );
   closeSetup();
   if (!parts.length) return;
-  statusLine("Setting up pi-calm… (npm can take a minute)");
+  statusLine("Setting up pi-calm… (this can take a few minutes)");
   const rec = await send({ type: "bash", command: parts.join(" ; ") });
-  statusLine(rec && rec.success !== false
-    ? "Setup done."
-    : "Setup failed: " + ((rec && rec.error) || "unknown error"));
+  const ok = rec && rec.success !== false;
+  if (ok) {
+    statusLine("Setup done.");
+    // Same as the Google page: the skills CLI marks everything manual;
+    // the locked set wants auto-load.
+    if (on.has("gws")) {
+      window.picalmSend({ type: "gws_skills_autoload" });
+    }
+  } else {
+    // Surface the last line of real output — exit codes alone don't say why.
+    const out = ((rec && rec.data && rec.data.output) || "")
+      .trim().split("\n").filter(Boolean).slice(-1)[0] || "";
+    statusLine("Setup failed: " + ((rec && rec.error) || "unknown error")
+      + (out ? " — " + out.slice(0, 120) : ""));
+  }
   if (on.has("pi") && !gwsInfo.pi) {
     window.picalmSend({ type: "restart_pi" });
   }
