@@ -914,6 +914,24 @@ $("setup-install").addEventListener("click", async () => {
   const on = new Set([...document.querySelectorAll("#setup-cards input")]
     .filter((c) => c.checked).map((c) => c.dataset.key));
   const parts = [];
+  // git lives in the Xcode Command Line Tools on a fresh macOS; the first
+  // caller (brew's bootstrap, then `skills add` cloning the gws repo) trips
+  // the GUI "developer tools" dialog, which a headless shell can't answer
+  // and the chain dies. Install the tools silently first — the
+  // trigger-file method needs no dialog and no sudo, and its output
+  // streams into the live card like everything else.
+  if (on.has("brew") || on.has("pi") || on.has("gws")) {
+    parts.push(
+      "command -v git >/dev/null || {"
+      + " touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress"
+      + " && P=$(softwareupdate --list 2>/dev/null"
+      + " | grep -i 'Command Line Tools' | head -1 | sed 's/.*Label: //')"
+      + " && [ -n \"$P\" ] && softwareupdate --install \"$P\" --verbose"
+      + " || echo CLT_INSTALL_FAILED"
+      + " ; rm -f"
+      + " /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress; }"
+    );
+  }
   if (on.has("brew")) {
     parts.push("command -v brew >/dev/null"
       + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
