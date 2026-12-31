@@ -248,7 +248,12 @@ public final class PiProcess {
     public func gwsInfoJSON(full: Bool = false) -> String {
         let exists = FileManager.default.fileExists(atPath: gwsAuthFileURL.path)
         func has(_ name: String) -> Bool {
-            ["/opt/homebrew/bin/", "/usr/local/bin/"].contains {
+            // npm's standalone node keeps its own prefix, so a sudo-free
+            // install lands there; brew prefixes cover the rest.
+            let home = FileManager.default.homeDirectoryForCurrentUser.path
+            return ["\(home)/.pi/agent/bin/",
+                    "\(home)/.pi/agent/node/bin/",
+                    "/opt/homebrew/bin/", "/usr/local/bin/"].contains {
                 FileManager.default.isExecutableFile(
                     atPath: $0 + name)
             }

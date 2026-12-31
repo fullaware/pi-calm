@@ -935,7 +935,10 @@ $("setup-install").addEventListener("click", async () => {
   if (on.has("brew")) {
     parts.push("command -v brew >/dev/null"
       + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
-      + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"");
+      + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+      // Headless brew bootstraps need sudo and die without one; say so on
+      // the card instead of failing later with "command not found: brew".
+      + " || echo BREW_INSTALL_FAILED");
   }
   // Harmless when brew is absent: both candidates miss, eval gets "".
   parts.push("eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
@@ -968,8 +971,11 @@ $("setup-install").addEventListener("click", async () => {
   }
   if (on.has("gws")) parts.push(
     "(command -v gws >/dev/null"
+    // npm is the sudo-free path (the standalone node owns its own prefix);
+    // brew is the fallback for machines that already have it.
+    + " || npm install -g @googleworkspace/cli"
     + " || brew install googleworkspace-cli"
-    + " || echo 'gws brew install failed')"
+    + " || echo 'gws install failed')"
     + ' && cd "$HOME" && (npx -y skills add'
     + " https://github.com/googleworkspace/cli"
     + " || echo 'skills add failed')"
@@ -1070,12 +1076,17 @@ function renderGoogle() {
           + " || /usr/local/bin/brew shellenv)\"" }],
     ["googleworkspace-cli", v["googleworkspace-cli"],
       !gwsInfo.gws ? { label: "Install",
-        cmd: "brew install googleworkspace-cli"
-          + ' && cd "$HOME" && npx -y skills add'
+        cmd: "command -v gws >/dev/null"
+          + " || npm install -g @googleworkspace/cli"
+          + " || brew install googleworkspace-cli"
+          + ' && cd "$HOME" && (npx -y skills add'
           + " https://github.com/googleworkspace/cli"
+          + " || echo 'skills add failed')"
           }
       : outdated("googleworkspace-cli")
-        ? { label: "Upgrade", cmd: "brew upgrade googleworkspace-cli" }
+        ? { label: "Upgrade",
+            cmd: "npm install -g @googleworkspace/cli@latest"
+              + " || brew upgrade googleworkspace-cli" }
         : "ok"],
   ];
   const box = $("gws-items");
