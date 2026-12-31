@@ -759,6 +759,22 @@ const EXTENSIONS = [
   { src: "npm:@dietrichgebert/ponytail", name: "@dietrichgebert/ponytail", desc: "Keeps Pi's answers lean — the simplest solution that works." },
 ];
 
+// Reusable shell function: make npm available on a machine that has none.
+// brew first when it exists (no sudo needed once brew is installed), else
+// the official standalone node tarball into ~/.pi/agent/node — no sudo, no
+// tty. Any step that needs npm calls this instead of assuming it.
+const ENSURE_NODE =
+  "ensure_node() {"
+  + " command -v npm >/dev/null 2>&1 && return 0;"
+  + " command -v brew >/dev/null 2>&1 && brew install node && return 0;"
+  + " F=$(curl -fsSL https://nodejs.org/dist/latest-v22.x/"
+  + " | grep -o 'node-v[0-9.]*-darwin-arm64.tar.gz' | head -1);"
+  + " [ -n \"$F\" ] || return 1;"
+  + " mkdir -p $HOME/.pi/agent/node"
+  + " && curl -fsSL https://nodejs.org/dist/latest-v22.x/$F"
+  + " | tar -xz -C $HOME/.pi/agent/node --strip-components=1"
+  + " && export PATH=$HOME/.pi/agent/node/bin:$PATH; }";
+
 
 function openSettings() {
   $("settings").classList.remove("hidden");
@@ -943,21 +959,12 @@ $("setup-install").addEventListener("click", async () => {
   // Harmless when brew is absent: both candidates miss, eval gets "".
   parts.push("eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
     + " || /usr/local/bin/brew shellenv)\"");
-  // The pi installer needs npm and refuses without a terminal on a machine
-  // that has no node. brew needs sudo on a fresh Mac (impossible headless),
-  // so fall back to the official standalone node tarball — no sudo, no tty.
-  // Sentinels let the JS side tell a half-success from a real failure.
-  if (on.has("pi")) parts.push(
-    "command -v npm >/dev/null || {"
-    + " command -v brew >/dev/null 2>&1 && brew install node"
-    + " || { F=$(curl -fsSL https://nodejs.org/dist/latest-v22.x/"
-    + " | grep -o 'node-v[0-9.]*-darwin-arm64.tar.gz' | head -1)"
-    + " && mkdir -p $HOME/.pi/agent/node"
-    + " && curl -fsSL https://nodejs.org/dist/latest-v22.x/$F"
-    + " | tar -xz -C $HOME/.pi/agent/node --strip-components=1; }; }"
-    + " || echo NODE_SETUP_FAILED"
-    + " && export PATH=$HOME/.pi/agent/node/bin:$PATH"
-  );
+  // node bootstrap as a reusable shell function: the pi installer and the
+  // gws install both need npm, and a fresh machine has neither brew nor
+  // node — so any step that needs npm calls ensure_node first instead of
+  // assuming an earlier step supplied it.
+  parts.push(ENSURE_NODE);
+  if (on.has("pi")) parts.push("ensure_node || echo NODE_SETUP_FAILED");
   if (on.has("pi")) parts.push(
     "curl -fsSL https://pi.dev/install.sh | sh || echo PI_SETUP_FAILED");
   // The installer's pi lives in ~/.pi/agent/bin, which this shell only
@@ -970,7 +977,8 @@ $("setup-install").addEventListener("click", async () => {
     }
   }
   if (on.has("gws")) parts.push(
-    "(command -v gws >/dev/null"
+    "ensure_node || echo NODE_SETUP_FAILED"
+    + "; (command -v gws >/dev/null"
     // npm is the sudo-free path (the standalone node owns its own prefix);
     // brew is the fallback for machines that already have it.
     + " || npm install -g @googleworkspace/cli"
@@ -1076,7 +1084,8 @@ function renderGoogle() {
           + " || /usr/local/bin/brew shellenv)\"" }],
     ["googleworkspace-cli", v["googleworkspace-cli"],
       !gwsInfo.gws ? { label: "Install",
-        cmd: "command -v gws >/dev/null"
+        cmd: ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
+          + "command -v gws >/dev/null"
           + " || npm install -g @googleworkspace/cli"
           + " || brew install googleworkspace-cli"
           + ' && cd "$HOME" && (npx -y skills add'
