@@ -41,6 +41,12 @@ Settings → **Google integration** shows the version of each piece (Homebrew,
 token in place; the status line proves it with a live API call ("Signed in
 as you@…"). Credentials stay in gws's own store (`~/.config/gws/`), and the
 OAuth client ships inside the app — a fresh machine signs in without gcloud.
+That client is scoped to the developer's Workspace organization: if Google
+answers *"Access blocked: … can only be used within its organization"*, the
+signed-in account is outside it. Sign in with a member account, set the
+consent screen to External in the Google Cloud console, or drop your own
+OAuth client at `~/.config/gws/client_secret.json` before first launch — the
+app only seeds that file when it is missing, never overwrites it.
 
 ## 4. Make it yours
 
