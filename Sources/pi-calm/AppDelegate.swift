@@ -360,12 +360,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             p.arguments = ["-l", "-c", command]
             p.currentDirectoryURL = FileManager.default
                 .homeDirectoryForCurrentUser
-            // Same PATH padding PiProcess uses, plus the pi installer's own
-            // bin dir: a GUI app inherits launchd's minimal PATH.
+            // Same PATH padding PiProcess uses, plus the pi installer's bin
+            // dir and the standalone node's prefix (npm-installed gws and
+            // npx land there on machines without brew): a GUI app inherits
+            // launchd's minimal PATH.
+            let home = FileManager.default.homeDirectoryForCurrentUser
+            let extra = home.appendingPathComponent(".pi/agent/node/bin").path
+                + ":/opt/homebrew/bin:/usr/local/bin:"
+                + home.appendingPathComponent(".pi/agent/bin").path
             var env = ProcessInfo.processInfo.environment
-            let extra = "/opt/homebrew/bin:/usr/local/bin:"
-                + FileManager.default.homeDirectoryForCurrentUser
-                    .appendingPathComponent(".pi/agent/bin").path
             env["PATH"] = (env["PATH"].map { extra + ":" + $0 }) ?? extra
             p.environment = env
             let pipe = Pipe()

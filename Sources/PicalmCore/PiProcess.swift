@@ -450,10 +450,15 @@ public final class PiProcess {
                                                 withIntermediateDirectories: true)
         // A GUI-launched app gets launchd's minimal PATH, so a pi installed
         // via npm (a `#!/usr/bin/env node` script) can't find node and exits
-        // before its first read. Prepend the usual node/homebrew locations;
-        // the login shell still layers the user's own PATH on top.
+        // before its first read. Prepend the usual node/homebrew locations,
+        // the pi installer's bin dir, and the standalone node's prefix (npm
+        // installs gws/npx there on machines without brew); the login shell
+        // still layers the user's own PATH on top.
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let extraPath = home + "/.pi/agent/node/bin:"
+            + "/opt/homebrew/bin:/usr/local/bin:"
+            + home + "/.pi/agent/bin"
         var env = ProcessInfo.processInfo.environment
-        let extraPath = "/opt/homebrew/bin:/usr/local/bin"
         env["PATH"] = (env["PATH"].map { extraPath + ":" + $0 }) ?? extraPath
         p.environment = env
 
