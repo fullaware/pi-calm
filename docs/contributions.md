@@ -25,7 +25,9 @@ updates) around **one `WKWebView`** that renders the entire UI.
 
 Division of labour the code follows: **JS owns all UI and protocol logic;
 Swift owns the machine** (processes, files, themes, updates). New feature?
-First ask which side owns it.
+First ask which side owns it. Shell commands the app itself needs — first-launch
+setup, gws install — run in Swift (`runShellCommand`), never through pi's RPC
+`bash`: a fresh machine has no pi to forward to yet.
 
 ## Remotes
 
