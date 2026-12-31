@@ -1163,18 +1163,13 @@ async function gwsCommand(command, label) {
     : label + " failed: " + ((rec && rec.error) || "unknown error"));
 }
 
-// gws auth login/setup only print the consent URL when stdout isn't a tty,
-// so the app opens it: run in background, poll for the URL, `open` it.
-const gwsOpenUrl = "for i in $(seq 40); do grep -qE 'https://accounts'"
-  + " /tmp/gws-login.log && break; sleep 0.5; done;"
-  + " u=\"$(grep -oE 'https://accounts[^ ]*' /tmp/gws-login.log | head -1)\";"
-  + " [ -n \"$u\" ] && open \"$u\";";
-
+// gws auth login only prints the consent URL when stdout isn't a tty — and
+// our pipe isn't one — so the URL streams into the live card and Swift opens
+// it from the app's own GUI session (a child process's `open` proved
+// unreliable on some machines). The card shows the URL too, so a machine
+// where no browser can launch still has a manual path.
 $("gws-login").addEventListener("click", () =>
-  gwsCommand("gws auth login -s " + [...gwsSvcSet].join(",")
-    + " > /tmp/gws-login.log 2>&1 & LP=$!; "
-    + gwsOpenUrl + " wait $LP || { echo --- gws log --- >&2;"
-    + " tail -6 /tmp/gws-login.log >&2; };",
+  gwsCommand("gws auth login -s " + [...gwsSvcSet].join(","),
   "Google sign-in"));
 function closeSettings() { $("settings").classList.add("hidden"); }
 

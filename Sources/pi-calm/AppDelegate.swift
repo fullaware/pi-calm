@@ -385,10 +385,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let fh = pipe.fileHandleForReading
             var buf = Data()
             var lastPost = Date.distantPast
+            var openedConsent = false
             while true {
                 let chunk = fh.availableData  // blocks until data or EOF
                 if chunk.isEmpty { break }
                 buf.append(chunk)
+                // Sign-in streams the consent URL (gws prints it because our
+                // pipe is not a tty); open it from here — the app's own GUI
+                // session — instead of relying on the child's `open`.
+                if !openedConsent, let u = consentURL(in: chunk) {
+                    openedConsent = true
+                    debugLog("consent: opening \(u)")
+                    DispatchQueue.main.async { NSWorkspace.shared.open(u) }
+                }
                 let now = Date()
                 if now.timeIntervalSince(lastPost) >= 0.4 {
                     lastPost = now
@@ -402,6 +411,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                  error: ok ? nil
                                    : "exit code \(p.terminationStatus)")
         }
+    }
+
+    /// The first Google consent URL in a chunk of shell output, if any.
+    private func consentURL(in data: Data) -> URL? {
+        guard let s = String(data: data, encoding: .utf8),
+              let m = s.range(of: "https://accounts[^\\s\"'<>]*",
+                              options: .regularExpression)
+        else { return nil }
+        return URL(string: String(s[m]))
     }
 
     /// Throttled tail of a running shell command, for the live log card.
