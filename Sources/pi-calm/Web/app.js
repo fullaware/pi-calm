@@ -56,6 +56,7 @@ window.picalm = {
     }
   },
   version(v) { appVersion = v; },
+  notice(t) { statusLine(typeof t === "string" ? t : String(t)); },
   bashProgress(o) {
     // Live tail of a running shell command (setup, gws installs). The card
     // replaces the old silent wait: every line the installer prints shows
@@ -1177,6 +1178,8 @@ async function gwsCommand(command, label) {
 $("gws-login").addEventListener("click", () =>
   gwsCommand("gws auth login -s " + [...gwsSvcSet].join(","),
   "Google sign-in"));
+$("gws-own-client").addEventListener("click", () =>
+  window.picalmSend({ type: "pick_gws_client" }));
 function closeSettings() { $("settings").classList.add("hidden"); }
 
 // ---------------------------------------------------------------- context pie

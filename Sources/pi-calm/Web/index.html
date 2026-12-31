@@ -94,7 +94,13 @@
     <div id="gws-items"></div>
     <div class="row">
       <button id="gws-login">Sign in / re-authorise</button>
+      <button id="gws-own-client">Use my own Google client…</button>
     </div>
+    <p class="hint">The bundled client is scoped to the developer's org. To
+    connect your own Workspace: in the Google Cloud Console create a project,
+    set the OAuth consent screen (External, with yourself as a test user),
+    create a <em>Desktop app</em> OAuth client ID, download its JSON, and
+    pick it here.</p>
     <p class="hint">Credentials stay in gws's own store (~/.config/gws/); pi
     reads them from there for the services above.</p>
 

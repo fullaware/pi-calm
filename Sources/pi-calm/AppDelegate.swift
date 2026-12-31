@@ -709,6 +709,30 @@ extension AppDelegate: WKNavigationDelegate, WKUIDelegate {
         }
     }
 
+    /// Swap in the user's own Google OAuth client. The bundled client is
+    /// scoped to the developer's Workspace org; anyone launching the app
+    /// connects their own, so the file they downloaded from their Cloud
+    /// Console replaces the seeded one and gws uses it from then on.
+    func pickGwsClient() {
+        let panel = NSOpenPanel()
+        panel.allowedFileTypes = ["json"]
+        panel.allowsMultipleSelection = false
+        panel.message = "Pick your Google OAuth client JSON"
+        panel.begin { [weak self] r in
+            guard let self, r == .OK, let u = panel.url else { return }
+            let dest = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent(".config/gws/client_secret.json")
+            try? FileManager.default.createDirectory(
+              at: dest.deletingLastPathComponent(),
+              withIntermediateDirectories: true)
+            try? FileManager.default.removeItem(at: dest)
+            try? FileManager.default.copyItem(at: u, to: dest)
+            self.postToWeb("gws", self.pi.gwsInfoJSON(full: true))
+            self.postToWeb("notice",
+                           jsString("Client installed — sign in below."))
+        }
+    }
+
     /// Tell pi the frontend has an internal viewer, so it stops routing
     /// .md/.html to the default browser: the side panel renders them from
     /// disk and local paths in replies become clickable chips.
@@ -944,6 +968,9 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "pick_doc":
                 delegate?.pickDoc()
+                return
+            case "pick_gws_client":
+                delegate?.pickGwsClient()
                 return
             case "open_models_file":
                 delegate?.openModelsFile()
