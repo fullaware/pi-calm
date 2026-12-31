@@ -378,14 +378,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                      error: error.localizedDescription)
                 return
             }
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            // Stream, don't wait: a fresh-machine install (brew, node, pi,
+            // extensions) runs for many minutes, and silence reads as a hang.
+            // Push the tail a few times a second; the final response still
+            // closes the request.
+            let fh = pipe.fileHandleForReading
+            var buf = Data()
+            var lastPost = Date.distantPast
+            while true {
+                let chunk = fh.availableData  // blocks until data or EOF
+                if chunk.isEmpty { break }
+                buf.append(chunk)
+                let now = Date()
+                if now.timeIntervalSince(lastPost) >= 0.4 {
+                    lastPost = now
+                    self.postBashProgress(id: id, buf: buf)
+                }
+            }
             p.waitUntilExit()
-            let output = String(data: data, encoding: .utf8) ?? ""
+            let output = String(data: buf, encoding: .utf8) ?? ""
             let ok = p.terminationStatus == 0
             self.postShellResult(id: id, success: ok, output: output,
                                  error: ok ? nil
                                    : "exit code \(p.terminationStatus)")
         }
+    }
+
+    /// Throttled tail of a running shell command, for the live log card.
+    private func postBashProgress(id: String, buf: Data) {
+        var s = String(data: buf, encoding: .utf8) ?? ""
+        if s.count > 4000 { s = String(s.suffix(4000)) }
+        let rec: [String: Any] = ["id": id, "tail": s]
+        guard let json = try? JSONSerialization.data(withJSONObject: rec),
+              let str = String(data: json, encoding: .utf8) else { return }
+        postToWeb("bashProgress", str)
     }
 
     private func postShellResult(id: String, success: Bool, output: String,

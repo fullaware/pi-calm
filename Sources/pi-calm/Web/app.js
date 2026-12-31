@@ -56,6 +56,16 @@ window.picalm = {
     }
   },
   version(v) { appVersion = v; },
+  bashProgress(o) {
+    // Live tail of a running shell command (setup, gws installs). The card
+    // replaces the old silent wait: every line the installer prints shows
+    // up here while it runs.
+    const card = bashCards.get(o.id);
+    if (!card) return;
+    const lines = (o.tail || "").split("\n").filter((l) => l.trim());
+    card.tail.textContent = lines.slice(-10).join("\n");
+    card.tail.scrollTop = card.tail.scrollHeight;
+  },
   update(json) {
     try {
       updateInfo = typeof json === "string" ? JSON.parse(json) : json;
@@ -796,6 +806,55 @@ function renderPi() {
   box.appendChild(row);
 }
 
+// Live log cards for long-running shell commands. Keyed by request id; the
+// card shows an elapsed timer and the last lines of output, so a ten-minute
+// brew install never looks like a hang.
+const bashCards = new Map();
+function bashCard(id, label) {
+  const el = document.createElement("div");
+  el.className = "bash-card";
+  const head = document.createElement("div");
+  head.className = "bash-head";
+  const spin = document.createElement("span");
+  spin.className = "bash-spin";
+  const elapsed = document.createElement("span");
+  elapsed.className = "bash-elapsed";
+  const t0 = Date.now();
+  const tick = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    elapsed.textContent = Math.floor(s / 60) + ":"
+      + String(s % 60).padStart(2, "0");
+  }, 1000);
+  head.append(spin, document.createTextNode(" " + label + " "), elapsed);
+  const labelNode = spin.nextSibling;
+  const tail = document.createElement("pre");
+  tail.className = "bash-tail";
+  tail.textContent = "starting…";
+  el.append(head, tail);
+  el.title = "Click to dismiss";
+  el.addEventListener("click", () => dismiss(id));
+  document.body.appendChild(el);
+  const rec = { el, head, tail, tick, spin, labelNode, label };
+  bashCards.set(id, rec);
+  return rec;
+}
+function dismiss(id) {
+  const c = bashCards.get(id);
+  if (!c) return;
+  clearInterval(c.tick);
+  c.el.remove();
+  bashCards.delete(id);
+}
+function bashDone(id, ok) {
+  const c = bashCards.get(id);
+  if (!c) return;
+  clearInterval(c.tick);
+  c.spin.classList.add(ok ? "done" : "fail");
+  c.labelNode.textContent = " " + c.label
+    + (ok ? " — done" : " — failed") + " ";
+  if (ok) setTimeout(() => dismiss(id), 6000);
+}
+
 // First-launch setup: every piece individually uncheckable.
 const SETUP_ITEMS = [
   ["pi", "pi — the agent harness (pi.dev installer)."],
@@ -864,25 +923,52 @@ $("setup-install").addEventListener("click", async () => {
   parts.push("eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
     + " || /usr/local/bin/brew shellenv)\"");
   // The pi installer needs npm and refuses without a terminal on a machine
-  // that has no node — make sure one exists before running it.
-  if (on.has("pi")) parts.push("command -v npm >/dev/null || brew install node");
-  if (on.has("pi")) parts.push("curl -fsSL https://pi.dev/install.sh | sh");
+  // that has no node. brew needs sudo on a fresh Mac (impossible headless),
+  // so fall back to the official standalone node tarball — no sudo, no tty.
+  // Sentinels let the JS side tell a half-success from a real failure.
+  if (on.has("pi")) parts.push(
+    "command -v npm >/dev/null || {"
+    + " command -v brew >/dev/null 2>&1 && brew install node"
+    + " || { F=$(curl -fsSL https://nodejs.org/dist/latest-v22.x/"
+    + " | grep -o 'node-v[0-9.]*-darwin-arm64.tar.gz' | head -1)"
+    + " && mkdir -p $HOME/.pi/agent/node"
+    + " && curl -fsSL https://nodejs.org/dist/latest-v22.x/$F"
+    + " | tar -xz -C $HOME/.pi/agent/node --strip-components=1; }; }"
+    + " || echo NODE_SETUP_FAILED"
+    + " && export PATH=$HOME/.pi/agent/node/bin:$PATH"
+  );
+  if (on.has("pi")) parts.push(
+    "curl -fsSL https://pi.dev/install.sh | sh || echo PI_SETUP_FAILED");
   // The installer's pi lives in ~/.pi/agent/bin, which this shell only
   // learns about on its next login — put it on PATH for the steps below.
   if (on.has("pi")) parts.push("export PATH=\"$HOME/.pi/agent/bin:$PATH\"");
   for (const e of EXTENSIONS) {
-    if (on.has("ext:" + e.src)) parts.push("pi install " + e.src);
+    if (on.has("ext:" + e.src)) {
+      parts.push("pi install " + e.src
+        + " || echo 'extension " + e.name + " failed'");
+    }
   }
-  if (on.has("gws")) parts.push("(command -v gws >/dev/null"
-    + " || brew install googleworkspace-cli)"
-    + ' && cd "$HOME" && npx -y skills add'
+  if (on.has("gws")) parts.push(
+    "(command -v gws >/dev/null"
+    + " || brew install googleworkspace-cli"
+    + " || echo 'gws brew install failed')"
+    + ' && cd "$HOME" && (npx -y skills add'
     + " https://github.com/googleworkspace/cli"
-   );
+    + " || echo 'skills add failed')"
+  );
   closeSetup();
   if (!parts.length) return;
-  statusLine("Setting up pi-calm… (this can take a few minutes)");
-  const rec = await send({ type: "bash", command: parts.join(" ; ") });
-  const ok = rec && rec.success !== false;
+  const rid = "setup" + (++reqSeq);
+  bashCard(rid, "Setting up pi-calm — this can take a while");
+  statusLine("Setting up pi-calm… (output streams in the card)");
+  const rec = await send({ type: "bash", id: rid,
+                           command: parts.join(" ; ") });
+  const out = (rec && rec.data && rec.data.output) || "";
+  // Exit status alone can't judge a `;` chain: the sentinels say which step
+  // actually broke.
+  const ok = rec && rec.success !== false
+    && !/PI_SETUP_FAILED|NODE_SETUP_FAILED/.test(out);
+  bashDone(rid, ok);
   if (ok) {
     statusLine("Setup done.");
     // Same as the Google page: the skills CLI marks everything manual;
@@ -1037,14 +1123,17 @@ function renderGwsServices() {
 
 async function gwsCommand(command, label) {
   statusLine(label + "… (browser consent may open)");
-  const rec = await send({ type: "bash", command });
+  const rid = "gws" + (++reqSeq);
+  bashCard(rid, label);
+  const rec = await send({ type: "bash", id: rid, command });
+  const ok = rec && rec.success !== false;
+  bashDone(rid, ok);
   window.picalmSend({ type: "request_gws" });
   // npx skills add marks everything manual; the locked set wants auto-load.
-  if (rec && rec.success !== false && command.includes("skills add")) {
+  if (ok && command.includes("skills add")) {
     window.picalmSend({ type: "gws_skills_autoload" });
   }
-  statusLine(rec && rec.success !== false
-    ? label + " done."
+  statusLine(ok ? label + " done."
     : label + " failed: " + ((rec && rec.error) || "unknown error"));
 }
 

@@ -148,6 +148,35 @@ body {
 }
 #status.hidden { display: none; }
 
+/* Live log card: long shell commands (first-launch setup, gws installs)
+   stream their tail here instead of the UI going silent for minutes. */
+.bash-card {
+  position: fixed; right: 16px; bottom: 16px; z-index: 60;
+  width: min(560px, calc(100vw - 32px));
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--text-dim); border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 45%);
+  font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  cursor: pointer;
+}
+.bash-head {
+  display: flex; gap: 8px; align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+}
+.bash-elapsed { margin-left: auto; color: var(--text-dim); }
+.bash-spin {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--accent); animation: bash-pulse 1s infinite;
+}
+.bash-spin.done { background: #9ece6a; animation: none; }
+.bash-spin.fail { background: #e06c75; animation: none; }
+@keyframes bash-pulse { 50% { opacity: .25; } }
+.bash-tail {
+  margin: 0; padding: 8px 12px; max-height: 180px; overflow: auto;
+  white-space: pre-wrap; word-break: break-word; color: var(--text-dim);
+}
+
 #composer {
   display: flex; gap: 8px; align-items: flex-end;
   background: var(--input-bg); border: 1px solid var(--input-border);
