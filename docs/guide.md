@@ -48,6 +48,14 @@ consent screen to External in the Google Cloud console, or drop your own
 OAuth client at `~/.config/gws/client_secret.json` before first launch — the
 app only seeds that file when it is missing, never overwrites it.
 
+**One-time unlock for everyone** (the owner of the bundled client): open the
+project's Auth page in the Google Cloud Console, set the audience to
+**External**, then **Publish app** (Testing → In production). The app stays
+unverified — Google shows an "unverified app" interstitial with an
+Advanced → Continue escape — but then any account on any machine can sign in
+with the bundled client. Orgs whose admins block unverified third-party
+apps still need the BYO path above.
+
 ## 4. Make it yours
 
 - **Settings**: 12 color slots with live pickers, text size 80–150%, a
