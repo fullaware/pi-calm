@@ -936,16 +936,19 @@ $("setup-install").addEventListener("click", async () => {
   // and the chain dies. Install the tools silently first — the
   // trigger-file method needs no dialog and no sudo, and its output
   // streams into the live card like everything else.
+  // Note: `command -v git` is ALWAYS true on macOS — /usr/bin/git is a stub
+  // that pops that dialog when called without the CLT. xcode-select -p is
+  // the dialog-free way to ask whether the tools are really there.
   if (on.has("brew") || on.has("pi") || on.has("gws")) {
     parts.push(
-      "command -v git >/dev/null || {"
+      "xcode-select -p >/dev/null 2>&1 || {"
       + " touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress"
       + " && P=$(softwareupdate --list 2>/dev/null"
       + " | grep -i 'Command Line Tools' | head -1 | sed 's/.*Label: //')"
       + " && [ -n \"$P\" ] && softwareupdate --install \"$P\" --verbose"
-      + " || echo CLT_INSTALL_FAILED"
       + " ; rm -f"
-      + " /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress; }"
+      + " /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress;"
+      + " xcode-select -p >/dev/null 2>&1 || echo CLT_INSTALL_FAILED; }"
     );
   }
   if (on.has("brew")) {
