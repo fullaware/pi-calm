@@ -1059,6 +1059,12 @@ function renderGoogle() {
       : gwsInfo.exists
         ? "Authenticated — credentials in ~/.config/gws/."
         : "Not signed in yet — sign in below.";
+  // The bundled OAuth client is scoped to its Workspace org; without this
+  // line a sign-in with an outside account just looks like a dead end.
+  if ((gwsInfo.token || {}).state !== "ok") {
+    el.textContent += " The bundled Google client is org-scoped — in the "
+      + "browser, pick a member account; others get \"Access blocked\".";
+  }
   const v = gwsInfo.versions || {};
   const updates = gwsInfo.updates || [];
   const outdated = (t) => updates.some((u) => u.startsWith(t));
