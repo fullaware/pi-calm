@@ -438,7 +438,9 @@ public final class PiProcess {
             + "/opt/homebrew/bin:/usr/local/bin:"
             + home + "/.pi/agent/bin"
         var env = ProcessInfo.processInfo.environment
-        env["PATH"] = (env["PATH"].map { extraPath + ":" + $0 }) ?? extraPath
+        // Git canary first on PATH — see GitShim in PicalmCore.
+        env["PATH"] = GitShim.ensure() + ":"
+            + ((env["PATH"].map { extraPath + ":" + $0 }) ?? extraPath)
         // Once pi-calm has seeded Google credentials via the gw broker, gws
         // reads them from the file instead of an empty keyring on fresh
         // machines. The file only exists after a gw-approved sign-in.
