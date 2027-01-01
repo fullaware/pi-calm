@@ -951,37 +951,10 @@ $("setup-install").addEventListener("click", async () => {
   const on = new Set([...document.querySelectorAll("#setup-cards input")]
     .filter((c) => c.checked).map((c) => c.dataset.key));
   const parts = [];
-  // git lives in the Xcode Command Line Tools on a fresh macOS; the first
-  // caller (`skills add` cloning the gws repo) trips the GUI "developer
-  // tools" dialog, which a headless shell can't answer and the chain dies.
-  // Try the silent trigger-file method first; when that can't work (it needs
-  // a system permission this shell lacks) run `xcode-select --install` and
-  // WAIT for the one-time dialog to be answered, so the user sees an
-  // explained step instead of a surprise mid-chain.
-  // Note: `command -v git` is ALWAYS true on macOS — /usr/bin/git is a stub
-  // that pops that dialog when called without the CLT. xcode-select -p is
-  // the dialog-free way to ask whether the tools are really there.
-  if (on.has("pi") || on.has("gws")) {
-    parts.push(
-      "xcode-select -p >/dev/null 2>&1 || {"
-      + " touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress"
-      + " && P=$(softwareupdate --list 2>/dev/null"
-      + " | grep -i 'Command Line Tools' | head -1 | sed 's/.*Label: //')"
-      + " && [ -n \"$P\" ] && softwareupdate --install \"$P\" --verbose"
-      + " ; rm -f"
-      + " /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress;"
-      // When the silent path can't work (it needs system permission this
-      // shell doesn't have), a fresh Mac has exactly two ways to get CLT:
-      // the one-time macOS dialog or sudo. Make the dialog an explained,
-      // awaited step instead of a surprise mid-chain, then continue.
-      + " if ! xcode-select -p >/dev/null 2>&1; then"
-      + " echo 'Command Line Tools missing — a one-time macOS dialog will appear; click Install.';"
-      + " xcode-select --install 2>/dev/null;"
-      + " for i in $(seq 1 60); do xcode-select -p >/dev/null 2>&1 && break; sleep 5; done;"
-      + " fi;"
-      + " xcode-select -p >/dev/null 2>&1 || echo CLT_INSTALL_FAILED; }"
-    );
-  }
+  // The chain is git-free by design: a fresh Mac has no Command Line Tools,
+  // and /usr/bin/git is a stub that pops an unanswerable GUI dialog when
+  // called. Nothing here may call git — skills are fetched as a codeload
+  // tarball (curl | tar); everything else is npm or the pi installer.
   // node bootstrap as a reusable shell function: the pi installer and the
   // gws install both need npm, and a fresh machine has no node — so any
   // step that needs npm calls ensure_node first instead of assuming an
@@ -1005,15 +978,14 @@ $("setup-install").addEventListener("click", async () => {
     // npm is the path: the standalone node owns its own prefix, no sudo.
     + " || npm install -g @googleworkspace/cli"
     + " || echo 'gws install failed')"
-    + ' && cd "$HOME"'
-    // git-needing step guard: if the silent CLT bootstrap failed on this
-    // machine, skipping with a message beats popping the GUI developer-tools
-    // dialog that a headless shell can never answer.
-    + ' && { xcode-select -p >/dev/null 2>&1'
-    + ' && (npx -y skills add'
-    + " https://github.com/googleworkspace/cli"
-    + " || echo 'skills add failed')"
-    + " || echo 'SKIPPED: Google skills need Command Line Tools'; }"
+    // Skills without git or npx: the repo's skills/ tree copied straight
+    // into ~/.agents/skills, where pi (and the autoload step) reads them.
+    + ' && mkdir -p "$HOME/.agents/skills"'
+    + ' && T=$(mktemp -d)'
+    + ' && curl -fsSL https://codeload.github.com/googleworkspace/cli/tar.gz/refs/heads/main'
+    + ' | tar xz -C "$T"'
+    + ' && cp -R "$T"/cli-main/skills/* "$HOME/.agents/skills/"'
+    + ' && echo "gws skills copied"'
   );
   closeSetup();
   if (!parts.length) return;
@@ -1121,12 +1093,12 @@ function renderGoogle() {
           + "command -v gws >/dev/null"
           + " || npm install -g @googleworkspace/cli"
           + " || brew install googleworkspace-cli"
-          + ' && cd "$HOME"'
-          + ' && { xcode-select -p >/dev/null 2>&1'
-          + ' && (npx -y skills add'
-          + " https://github.com/googleworkspace/cli"
-          + " || echo 'skills add failed')"
-          + " || echo 'SKIPPED: Google skills need Command Line Tools'; }"
+          + ' && mkdir -p "$HOME/.agents/skills"'
+          + ' && T=$(mktemp -d)'
+          + ' && curl -fsSL https://codeload.github.com/googleworkspace/cli/tar.gz/refs/heads/main'
+          + ' | tar xz -C "$T"'
+          + ' && cp -R "$T"/cli-main/skills/* "$HOME/.agents/skills/"'
+          + ' && echo "gws skills copied"' 
           }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade",
@@ -1204,7 +1176,7 @@ async function gwsCommand(command, label) {
   bashDone(rid, ok);
   window.picalmSend({ type: "request_gws" });
   // npx skills add marks everything manual; the locked set wants auto-load.
-  if (ok && command.includes("skills add")) {
+  if (ok && (command.includes("gws skills copied") || command.includes("skills add"))) {
     window.picalmSend({ type: "gws_skills_autoload" });
   }
   statusLine(ok ? label + " done."
