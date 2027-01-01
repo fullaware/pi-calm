@@ -37,24 +37,20 @@ Settings.
 
 Settings → **Google integration** shows the version of each piece (Homebrew,
 `gws`) with a green ✓ when ready, or Install / Upgrade buttons otherwise.
-**Sign in / re-authorise** opens Google's consent page and refreshes the
-token in place; the status line proves it with a live API call ("Signed in
-as you@…"). Credentials stay in gws's own store (`~/.config/gws/`), and the
-OAuth client ships inside the app — a fresh machine signs in without gcloud.
-That client is scoped to the developer's Workspace organization: if Google
-answers *"Access blocked: … can only be used within its organization"*, the
-signed-in account is outside it — see the one-time unlock below. Sign-in
-itself always goes through the gw broker (gw.fullaware.io) first: one
-approval, point-and-click, credentials seeded on the machine. The local
-consent flow is only a degraded fallback when the broker is unreachable.
+**Google access** runs on the official Google Workspace CLI (**gwscli**).
+Setup installs it together with its packaged agent skills, and pi then handles
+email, calendar, drive, docs and sheets in plain language. Sign in opens your
+own browser — the CLI listens on localhost to catch the OAuth callback, so
+sign-in completes on the machine running the app (which is where you are).
+For a single personal or work account, Google's **personal mode** quick setup
+is the shortest path: it creates the OAuth client for you and skips
+consent-screen setup and app verification entirely.
 
-**One-time unlock for everyone** (the owner of the bundled client): open the
-project's Auth page in the Google Cloud Console, set the audience to
-**External**, then **Publish app** (Testing → In production). The app stays
-unverified — Google shows an "unverified app" interstitial with an
-Advanced → Continue escape — but then any account on any machine can sign
-in. There is no BYO path: if the interstitial or an admin policy blocks it,
-the fix is the publish step above, not a client swap.
+**Org accounts**: if Google answers *"Access blocked: … can only be used
+within its organization"*, the owner of the client's project must set the
+consent screen to **External** and then **Publish app** — a one-time
+point-and-click action in the Google Cloud Console. There is no client-swap
+escape hatch: the fix is the publish step, not a BYO file.
 
 ## 4. Make it yours
 

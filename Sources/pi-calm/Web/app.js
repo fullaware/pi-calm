@@ -356,14 +356,12 @@ let editingContent = "";
 // Google page row, the skills-page button, and the auto-heal on load.
 function gwsInstallCmd() {
   return ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
-    + "command -v gws >/dev/null"
-    + " || npm install -g @googleworkspace/cli"
-    + " || echo 'gws install failed: npm not available'"
-    + ' && mkdir -p "$HOME/.agents/skills"'
-    + ' && T=$(mktemp -d)'
-    + ' && curl -fsSL https://codeload.github.com/googleworkspace/cli/tar.gz/refs/heads/main'
-    + ' | tar xz -C "$T"'
-    + ' && cp -R "$T"/cli-main/skills/* "$HOME/.agents/skills/"'
+    + "command -v gwscli >/dev/null"
+    + " || npm install -g @googleworkspace/gwscli"
+    + " || echo 'gwscli install failed: npm not available'"
+    // The official CLI embeds its agent skills; one command installs them
+    // into the shared folder (no git, no tarball).
+    + ' && gwscli skills install --dir "$HOME/.agents/skills"'
     + ' && echo "gws skills copied"';
 }
 
@@ -389,7 +387,7 @@ function renderSkills() {
     const btns = document.createElement("div");
     btns.className = "skill-btns";
     mkBtn(btns, gwsInfo.gws ? "Install Google skills"
-      : "Install googleworkspace-cli", "",
+      : "Install gwscli", "",
       () => gwsCommand(gwsInstallCmd(), "Google skills install"));
     box.appendChild(btns);
   }
@@ -929,7 +927,7 @@ function bashDone(id, ok) {
 const SETUP_ITEMS = [
   ["pi", "pi — the agent harness (pi.dev installer)."],
   ...EXTENSIONS.map((e) => ["ext:" + e.src, e.name + " — " + e.desc]),
-  ["gws", "googleworkspace-cli — the gws CLI pi uses for Google."],
+  ["gws", "gwscli — the official Google Workspace CLI pi uses for Google."],
 ];
 let setupShown = false;
 
@@ -1076,9 +1074,10 @@ const mkBtn = (row, text, cls, fn) => {
 };
 
 const GWS_WHY = {
-  "googleworkspace-cli":
-    "The gws CLI pi uses for email, calendar, drive, docs and sheets."
-    + " Installing it also drops the CLI's agent skills into ~/.agents/skills.",
+  "gwscli":
+    "The official Google Workspace CLI (gwscli) pi uses for email, calendar,"
+    + " drive, docs and sheets. Installing it also drops the CLI's packaged"
+    + " agent skills into ~/.agents/skills.",
 };
 
 function renderGoogle() {
@@ -1095,7 +1094,8 @@ function renderGoogle() {
     return " — " + (h > 0 ? h + "h " : "") + m + "m left on the token";
   };
   el.textContent = (gwsInfo.token || {}).state === "ok"
-    ? "Authenticated as " + gwsInfo.token.email + tokLeft()
+    ? "Authenticated as " + (gwsInfo.token.email || "your account")
+      + tokLeft()
     : (gwsInfo.token || {}).state === "expired"
       ? "Token expired or revoked — re-authorise with the button below."
       : gwsInfo.exists
@@ -1111,12 +1111,12 @@ function renderGoogle() {
   const updates = gwsInfo.updates || [];
   const outdated = (t) => updates.some((u) => u.startsWith(t));
   const rows = [
-    ["googleworkspace-cli", v["googleworkspace-cli"],
+    ["gwscli", v["gwscli"],
       !gwsInfo.gws ? { label: "Install", cmd: gwsInstallCmd() }
-      : outdated("googleworkspace-cli")
+      : outdated("gwscli")
         ? { label: "Upgrade",
             cmd: ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
-              + "npm install -g @googleworkspace/cli@latest"
+              + "npm install -g @googleworkspace/gwscli@latest"
               + " || echo 'upgrade failed: npm not available'" }
         : "ok"],
   ];
@@ -1214,7 +1214,7 @@ async function gwDeviceFlow() {
     `GW=${JSON.stringify(gw)}`,
     String.raw`if ! curl -sS -m 6 "$GW/healthz" >/dev/null 2>&1; then`,
     '  echo "gw broker unreachable — local Google sign-in";',
-    `  exec gws auth login -s ${[...gwsSvcSet].join(",")}`,
+    `  exec gwscli auth login ${[...gwsSvcSet].join(" ")}`,
     'fi',
     String.raw`R=$(curl -sS -m 15 -X POST "$GW/device" -H 'content-type: application/json' -d '{"scopes":["gmail","calendar","drive"]}')`,
     String.raw`U=$(printf '%s' "$R" | sed -E 's/.*"user_code":"([^"]+)".*/\1/')`,
@@ -1237,13 +1237,13 @@ async function gwDeviceFlow() {
   await gwsCommand(cmd, "gw device sign-in");
 }
 $("gws-login").addEventListener("click", () => {
-  const off = window.PICALM_GW === "0" || window.PICALM_GW === "off";
-  if (off) {
-    gwsCommand("gws auth login -s " + [...gwsSvcSet].join(","),
-      "Google sign-in (local)");
-    return;
-  }
-  gwDeviceFlow();
+  // Org SSO through the gw broker when configured; otherwise the official
+  // CLI's own sign-in — its localhost callback runs on the user's machine,
+  // so the chain stays point-and-click.
+  if (window.PICALM_GW && window.PICALM_GW !== "0"
+      && window.PICALM_GW !== "off") return gwDeviceFlow();
+  gwsCommand("gwscli auth login " + [...gwsSvcSet].join(" "),
+    "Google sign-in");
 });
 function closeSettings() { $("settings").classList.add("hidden"); }
 
