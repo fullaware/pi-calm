@@ -1044,7 +1044,7 @@ const mkBtn = (row, text, cls, fn) => {
 };
 
 const GWS_WHY = {
-  brew: "Package manager — installs gws below.",
+  brew: "Optional package manager — not needed; npm installs gws.",
   "googleworkspace-cli":
     "The gws CLI pi uses for email, calendar, drive, docs and sheets."
     + " Installing it also drops the CLI's agent skills into ~/.agents/skills.",
@@ -1081,18 +1081,13 @@ function renderGoogle() {
   const outdated = (t) => updates.some((u) => u.startsWith(t));
   const rows = [
     ["brew", (gwsInfo.brewVersion || "").replace(/^Homebrew\s*/, ""),
-      gwsInfo.brew ? "ok" : { label: "Install",
-        cmd: "command -v brew >/dev/null"
-          + " || NONINTERACTIVE=1 /bin/bash -c \"$(curl -fsSL"
-          + " https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
-          + "; eval \"$(/opt/homebrew/bin/brew shellenv 2>/dev/null"
-          + " || /usr/local/bin/brew shellenv)\"" }],
+      gwsInfo.brew ? "ok" : "optional"],
     ["googleworkspace-cli", v["googleworkspace-cli"],
       !gwsInfo.gws ? { label: "Install",
         cmd: ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
           + "command -v gws >/dev/null"
           + " || npm install -g @googleworkspace/cli"
-          + " || brew install googleworkspace-cli"
+          + " || echo 'gws install failed: npm not available'"
           + ' && mkdir -p "$HOME/.agents/skills"'
           + ' && T=$(mktemp -d)'
           + ' && curl -fsSL https://codeload.github.com/googleworkspace/cli/tar.gz/refs/heads/main'
@@ -1102,8 +1097,9 @@ function renderGoogle() {
           }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade",
-            cmd: "npm install -g @googleworkspace/cli@latest"
-              + " || brew upgrade googleworkspace-cli" }
+            cmd: ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
+              + "npm install -g @googleworkspace/cli@latest"
+              + " || echo 'upgrade failed: npm not available'" }
         : "ok"],
   ];
   const box = $("gws-items");
