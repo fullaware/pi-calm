@@ -364,7 +364,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-            p.arguments = ["-l", "-c", command]
+            // The login shell's /etc/zprofile runs path_helper, which
+            // REPLACES PATH and would drop the canary dir prepended in env —
+            // so re-prepend it inside the command, after the reset.
+            p.arguments = ["-l", "-c",
+                           "export PATH=\"$HOME/.pi/agent/shim:$PATH\"; "
+                           + command]
             p.currentDirectoryURL = FileManager.default
                 .homeDirectoryForCurrentUser
             // Same PATH padding PiProcess uses, plus the pi installer's bin
