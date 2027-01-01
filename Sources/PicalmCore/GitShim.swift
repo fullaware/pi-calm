@@ -20,7 +20,10 @@ public enum GitShim {
             i=$((i+1))
           done
         } >> "$HOME/.pi/agent/git-canary.log" 2>/dev/null
-        exit 0
+        # Non-zero = the honest "no git here" signal: pi's startup probe
+        # (rev-parse --show-toplevel) then takes its no-repo fallback, the
+        # same path as a user cancelling the macOS developer-tools dialog.
+        exit 1
         """
         let gitPath = dir + "/git"
         if (try? String(contentsOfFile: gitPath)) != script {
