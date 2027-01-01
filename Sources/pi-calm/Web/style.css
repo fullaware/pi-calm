@@ -176,6 +176,8 @@ body {
   margin: 0; padding: 8px 12px; max-height: 180px; overflow: auto;
   white-space: pre-wrap; word-break: break-word; color: var(--text-dim);
 }
+.bash-tail a { color: var(--accent); text-decoration: none; }
+.bash-tail a:hover { text-decoration: underline; }
 
 #composer {
   display: flex; gap: 8px; align-items: flex-end;

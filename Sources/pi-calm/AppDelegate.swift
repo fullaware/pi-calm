@@ -405,8 +405,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 buf.append(chunk)
                 // Sign-in streams the consent URL (gws prints it because our
                 // pipe is not a tty); open it from here — the app's own GUI
-                // session — instead of relying on the child's `open`.
-                if !openedConsent, let u = consentURL(in: chunk) ?? gwVerifyURL(in: chunk) {
+                // session — instead of relying on the child's `open`. Scan
+                // the ACCUMULATED buffer: a line split across two availableData
+                // reads would be missed by scanning the chunk alone.
+                if !openedConsent, let u = consentURL(in: buf) ?? gwVerifyURL(in: buf) {
                     openedConsent = true
                     debugLog("consent: opening \(u)")
                     DispatchQueue.main.async { NSWorkspace.shared.open(u) }
