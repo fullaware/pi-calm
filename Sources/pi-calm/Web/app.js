@@ -986,9 +986,15 @@ $("setup-install").addEventListener("click", async () => {
     // npm is the path: the standalone node owns its own prefix, no sudo.
     + " || npm install -g @googleworkspace/cli"
     + " || echo 'gws install failed')"
-    + ' && cd "$HOME" && (npx -y skills add'
+    + ' && cd "$HOME"'
+    // git-needing step guard: if the silent CLT bootstrap failed on this
+    // machine, skipping with a message beats popping the GUI developer-tools
+    // dialog that a headless shell can never answer.
+    + ' && { xcode-select -p >/dev/null 2>&1'
+    + ' && (npx -y skills add'
     + " https://github.com/googleworkspace/cli"
     + " || echo 'skills add failed')"
+    + " || echo 'SKIPPED: Google skills need Command Line Tools'; }"
   );
   closeSetup();
   if (!parts.length) return;
@@ -1096,9 +1102,12 @@ function renderGoogle() {
           + "command -v gws >/dev/null"
           + " || npm install -g @googleworkspace/cli"
           + " || brew install googleworkspace-cli"
-          + ' && cd "$HOME" && (npx -y skills add'
+          + ' && cd "$HOME"'
+          + ' && { xcode-select -p >/dev/null 2>&1'
+          + ' && (npx -y skills add'
           + " https://github.com/googleworkspace/cli"
           + " || echo 'skills add failed')"
+          + " || echo 'SKIPPED: Google skills need Command Line Tools'; }"
           }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade",
