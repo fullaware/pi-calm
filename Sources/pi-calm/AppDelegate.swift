@@ -374,6 +374,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 + home.appendingPathComponent(".pi/agent/bin").path
             var env = ProcessInfo.processInfo.environment
             env["PATH"] = (env["PATH"].map { extra + ":" + $0 }) ?? extra
+            // Once pi-calm has seeded Google credentials via the gw broker,
+            // gws reads them from the file instead of an empty keyring.
+            let gwCreds = home.appendingPathComponent(".config/gws/pi-calm-credentials.json").path
+            if FileManager.default.fileExists(atPath: gwCreds) {
+                env["GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE"] = gwCreds
+            }
             p.environment = env
             let pipe = Pipe()
             // stderr merges into stdout: installers print progress there, and
@@ -413,6 +419,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             p.waitUntilExit()
             let output = String(data: buf, encoding: .utf8) ?? ""
+            if let line = output.split(separator: "\n").first(where: { $0.hasPrefix("GW_CRED_B64=") }),
+               let data = Data(base64Encoded: String(line.dropFirst("GW_CRED_B64=".count))) {
+                let dir = home.appendingPathComponent(".config/gws")
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let url = dir.appendingPathComponent("pi-calm-credentials.json")
+                try? data.write(to: url, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+                debugLog("gw: seeded \(url.path)")
+            }
             let ok = p.terminationStatus == 0
             self.postShellResult(id: id, success: ok, output: output,
                                  error: ok ? nil
@@ -421,6 +436,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The first Google consent URL in a chunk of shell output, if any.
+    // The device flow returns the seeded gws credentials as one base64
+    // line. They must never appear on the card or in the final result, so
+    // every display path redacts them; the file write happens once, here.
+    private func redactCreds(_ s: String) -> String {
+        s.replacingOccurrences(of: #"GW_CRED_B64=[A-Za-z0-9+/=]+"#, with: "GW_CRED_B64=…redacted",
+                               options: .regularExpression)
+    }
+
+    // gwVerifyURL(in:)
     // The gw device flow prints GW_VERIFY_URL=<url>; open it from the app's
     // GUI session like the gws consent URL, and let the card keep showing it.
     private func gwVerifyURL(in data: Data) -> URL? {
@@ -444,7 +468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Throttled tail of a running shell command, for the live log card.
     private func postBashProgress(id: String, buf: Data) {
-        var s = String(data: buf, encoding: .utf8) ?? ""
+        var s = redactCreds(String(data: buf, encoding: .utf8) ?? "")
         if s.count > 4000 { s = String(s.suffix(4000)) }
         let rec: [String: Any] = ["id": id, "tail": s]
         guard let json = try? JSONSerialization.data(withJSONObject: rec),
@@ -457,7 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var rec: [String: Any] = [
             "id": id, "type": "response", "command": "bash",
             "success": success,
-            "data": ["output": output, "exitCode": 0],
+            "data": ["output": redactCreds(output), "exitCode": 0],
         ]
         if let error { rec["error"] = error }
         guard let json = try? JSONSerialization.data(withJSONObject: rec),
