@@ -954,9 +954,10 @@ $("setup-install").addEventListener("click", async () => {
   // git lives in the Xcode Command Line Tools on a fresh macOS; the first
   // caller (`skills add` cloning the gws repo) trips the GUI "developer
   // tools" dialog, which a headless shell can't answer and the chain dies.
-  // Install the tools silently first — the trigger-file method needs no
-  // dialog and no sudo, and its output streams into the live card like
-  // everything else.
+  // Try the silent trigger-file method first; when that can't work (it needs
+  // a system permission this shell lacks) run `xcode-select --install` and
+  // WAIT for the one-time dialog to be answered, so the user sees an
+  // explained step instead of a surprise mid-chain.
   // Note: `command -v git` is ALWAYS true on macOS — /usr/bin/git is a stub
   // that pops that dialog when called without the CLT. xcode-select -p is
   // the dialog-free way to ask whether the tools are really there.
@@ -969,6 +970,15 @@ $("setup-install").addEventListener("click", async () => {
       + " && [ -n \"$P\" ] && softwareupdate --install \"$P\" --verbose"
       + " ; rm -f"
       + " /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress;"
+      // When the silent path can't work (it needs system permission this
+      // shell doesn't have), a fresh Mac has exactly two ways to get CLT:
+      // the one-time macOS dialog or sudo. Make the dialog an explained,
+      // awaited step instead of a surprise mid-chain, then continue.
+      + " if ! xcode-select -p >/dev/null 2>&1; then"
+      + " echo 'Command Line Tools missing — a one-time macOS dialog will appear; click Install.';"
+      + " xcode-select --install 2>/dev/null;"
+      + " for i in $(seq 1 60); do xcode-select -p >/dev/null 2>&1 && break; sleep 5; done;"
+      + " fi;"
       + " xcode-select -p >/dev/null 2>&1 || echo CLT_INSTALL_FAILED; }"
     );
   }
