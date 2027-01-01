@@ -1202,16 +1202,20 @@ async function gwsCommand(command, label) {
 // it from the app's own GUI session (a child process's `open` proved
 // unreliable on some machines). The card shows the URL too, so a machine
 // where no browser can launch still has a manual path.
-// When pi-calm is launched with PICALM_GW set (1, or a base URL), Sign in goes
-// through the gw broker's device flow instead of the local gws consent dance:
-// the broker issues a code, the user approves at gw.fullaware.io, the app
-// polls. Token seeding arrives with the Google leg (M2); until then approval
-// only proves the handshake.
+// Sign-in is point-and-click SSO by default: the gw broker issues the
+// credentials after a single approval (gw.fullaware.io). PICALM_GW=0/off
+// forces the local gws consent flow (dev / air-gapped); the broker's own
+// unreachability also degrades to the local flow inside the command below.
 async function gwDeviceFlow() {
-  const gw = /^https?:/.test(window.PICALM_GW) ? window.PICALM_GW : "https://gw.fullaware.io";
+  const gw = /^https?:/.test(window.PICALM_GW) ? window.PICALM_GW
+    : "https://gw.fullaware.io:9443";
   const cmd = [
     "set -e",
     `GW=${JSON.stringify(gw)}`,
+    String.raw`if ! curl -sS -m 6 "$GW/healthz" >/dev/null 2>&1; then`,
+    '  echo "gw broker unreachable — local Google sign-in";',
+    `  exec gws auth login -s ${[...gwsSvcSet].join(",")}`,
+    'fi',
     String.raw`R=$(curl -sS -m 15 -X POST "$GW/device" -H 'content-type: application/json' -d '{"scopes":["gmail","calendar","drive"]}')`,
     String.raw`U=$(printf '%s' "$R" | sed -E 's/.*"user_code":"([^"]+)".*/\1/')`,
     String.raw`D=$(printf '%s' "$R" | sed -E 's/.*"device_code":"([^"]+)".*/\1/')`,
@@ -1233,12 +1237,14 @@ async function gwDeviceFlow() {
   await gwsCommand(cmd, "gw device sign-in");
 }
 $("gws-login").addEventListener("click", () => {
-  if (window.PICALM_GW) return gwDeviceFlow();
-  gwsCommand("gws auth login -s " + [...gwsSvcSet].join(","),
-  "Google sign-in");
+  const off = window.PICALM_GW === "0" || window.PICALM_GW === "off";
+  if (off) {
+    gwsCommand("gws auth login -s " + [...gwsSvcSet].join(","),
+      "Google sign-in (local)");
+    return;
+  }
+  gwDeviceFlow();
 });
-$("gws-own-client").addEventListener("click", () =>
-  window.picalmSend({ type: "pick_gws_client" }));
 function closeSettings() { $("settings").classList.add("hidden"); }
 
 // ---------------------------------------------------------------- context pie
