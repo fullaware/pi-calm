@@ -1175,9 +1175,36 @@ async function gwsCommand(command, label) {
 // it from the app's own GUI session (a child process's `open` proved
 // unreliable on some machines). The card shows the URL too, so a machine
 // where no browser can launch still has a manual path.
-$("gws-login").addEventListener("click", () =>
+// When pi-calm is launched with PICALM_GW set (1, or a base URL), Sign in goes
+// through the gw broker's device flow instead of the local gws consent dance:
+// the broker issues a code, the user approves at gw.fullaware.io, the app
+// polls. Token seeding arrives with the Google leg (M2); until then approval
+// only proves the handshake.
+async function gwDeviceFlow() {
+  const gw = /^https?:/.test(window.PICALM_GW) ? window.PICALM_GW : "https://gw.fullaware.io";
+  const cmd = [
+    "set -e",
+    `GW=${JSON.stringify(gw)}`,
+    String.raw`R=$(curl -sS -m 15 -X POST "$GW/device" -H 'content-type: application/json' -d '{"scopes":["gmail","calendar","drive"]}')`,
+    String.raw`U=$(printf '%s' "$R" | sed -E 's/.*"user_code":"([^"]+)".*/\1/')`,
+    String.raw`D=$(printf '%s' "$R" | sed -E 's/.*"device_code":"([^"]+)".*/\1/')`,
+    'echo "GW_VERIFY_URL=$GW/device?code=$U"',
+    'echo "Approve at the URL above (code $U); waiting up to 5 minutes…"',
+    'for i in $(seq 1 100); do',
+    String.raw`  S=$(curl -sS -m 10 -X POST "$GW/device/poll" -H 'content-type: application/json' -d "{\"device_code\":\"$D\"}" | sed -E 's/.*"status":"([^"]+)".*/\1/')`,
+    '  if [ "$S" = "approved" ]; then echo "GW_APPROVED (token seeding lands in M2)"; exit 0; fi',
+    '  if [ "$S" = "denied" ]; then echo "GW_DENIED"; exit 1; fi',
+    '  sleep 3',
+    'done',
+    'echo "GW_TIMEOUT"; exit 1',
+  ].join("\n");
+  await gwsCommand(cmd, "gw device sign-in");
+}
+$("gws-login").addEventListener("click", () => {
+  if (window.PICALM_GW) return gwDeviceFlow();
   gwsCommand("gws auth login -s " + [...gwsSvcSet].join(","),
-  "Google sign-in"));
+  "Google sign-in");
+});
 $("gws-own-client").addEventListener("click", () =>
   window.picalmSend({ type: "pick_gws_client" }));
 function closeSettings() { $("settings").classList.add("hidden"); }
