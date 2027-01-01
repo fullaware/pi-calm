@@ -261,45 +261,32 @@ public final class PiProcess {
         var obj: [String: Any] = [
             "authFile": gwsAuthFileURL.path, "exists": exists,
             "gws": has("gws"),
-            "brew": has("brew"), "pi": piPresent,
+            "pi": piPresent,
         ]
         if full {
-            // One brew call: installed vs latest per token, for formula and
-            // cask alike (auto-update casks stay "outdated" in brew outdated
-            // but still gain a newer tap version).
-            obj["brewVersion"] = brewRun(["--version"])
-                .split(separator: "\n").first.map(String.init) ?? ""
             obj["piVersion"] = piPresent
                 ? runAt(piPath, ["--version"])
                     .split(separator: "\n").first.map(String.init) ?? ""
                 : ""
+            // gws currency via npm (no brew): installed vs latest.
             var versions: [String: String] = [:]
             var updates: [String] = []
-            let infoOut = brewRun([
-                "info", "--json=v2", "googleworkspace-cli",
-            ])
-            if let obj = (try? JSONSerialization.jsonObject(
-                with: Data(infoOut.utf8))) as? [String: Any] {
-                func note(_ token: String, _ installed: String?,
-                          _ latest: String?) {
-                    guard let installed, !installed.isEmpty else { return }
-                    versions[token] = installed
-                    if let latest, latest != installed {
-                        updates.append(token + " " + installed + " → " + latest)
+            if has("gws") {
+                let lsOut = npmRun(["ls", "-g", "--depth=0",
+                                    "@googleworkspace/cli"])
+                let inst: String? = lsOut.split(separator: "\n")
+                    .first { $0.contains("@googleworkspace/cli@") }
+                    .flatMap { $0.split(separator: "@").last.map(String.init) }
+                if let inst, !inst.isEmpty {
+                    versions["googleworkspace-cli"] = inst
+                    let latest = npmRun(["view",
+                                         "@googleworkspace/cli", "version"])
+                        .split(separator: "\n").first
+                        .map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+                    if !latest.isEmpty && latest != inst {
+                        updates.append("googleworkspace-cli " + inst
+                                       + " → " + latest)
                     }
-                }
-                for f in (obj["formulae"] as? [[String: Any]]) ?? [] {
-                    let t = (f["token"] as? String)
-                        ?? (f["name"] as? String) ?? ""
-                    var inst: String?
-                    if let arr = f["installed"] as? [[String: Any]],
-                       let v = arr.first?["version"] as? String { inst = v }
-                    let lat = (f["versions"] as? [String: Any])?["stable"] as? String
-                    note(t, inst, lat)
-                }
-                for c in (obj["casks"] as? [[String: Any]]) ?? [] {
-                    note(c["token"] as? String ?? "",
-                         c["installed"] as? String, c["version"] as? String)
                 }
             }
             obj["versions"] = versions
@@ -369,23 +356,15 @@ public final class PiProcess {
         return String(data: data, encoding: .utf8) ?? ""
     }
 
-    private func brewRun(_ args: [String]) -> String {
-        let brew = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first {
+    private func npmRun(_ args: [String]) -> String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let npm = ["\(home)/.pi/agent/node/bin/npm",
+                   "/opt/homebrew/bin/npm",
+                   "/usr/local/bin/npm"].first {
             FileManager.default.isExecutableFile(atPath: $0)
-        } ?? "brew"
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: brew)
-        p.arguments = args
-        var env = ProcessInfo.processInfo.environment
-        env["HOMEBREW_NO_AUTO_UPDATE"] = "1"
-        p.environment = env
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return "" }
-        p.waitUntilExit()
-        return String(data: pipe.fileHandleForReading.readDataToEndOfFile(),
-                      encoding: .utf8) ?? ""
+        }
+        guard let npm else { return "" }
+        return runAt(npm, args)
     }
 
     public func extensionsInfoJSON() -> String {
