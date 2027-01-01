@@ -54,8 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let config = WKWebViewConfiguration()
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        // PICALM_GW=1 (or a base URL) routes Sign in through the gw broker's
+        // device flow instead of the local gws consent dance.
+        let gwBase = ProcessInfo.processInfo.environment["PICALM_GW"] ?? ""
         config.userContentController.addUserScript(WKUserScript(
             source: """
+            window.PICALM_GW = "\(gwBase)";
             window.picalmSend = function (obj) {
                 window.webkit.messageHandlers.toPi.postMessage(obj);
             };
@@ -396,7 +400,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // Sign-in streams the consent URL (gws prints it because our
                 // pipe is not a tty); open it from here — the app's own GUI
                 // session — instead of relying on the child's `open`.
-                if !openedConsent, let u = consentURL(in: chunk) {
+                if !openedConsent, let u = consentURL(in: chunk) ?? gwVerifyURL(in: chunk) {
                     openedConsent = true
                     debugLog("consent: opening \(u)")
                     DispatchQueue.main.async { NSWorkspace.shared.open(u) }
@@ -417,6 +421,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The first Google consent URL in a chunk of shell output, if any.
+    // The gw device flow prints GW_VERIFY_URL=<url>; open it from the app's
+    // GUI session like the gws consent URL, and let the card keep showing it.
+    private func gwVerifyURL(in data: Data) -> URL? {
+        guard let text = String(data: data, encoding: .utf8) else { return nil }
+        for line in text.split(separator: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("GW_VERIFY_URL="), let u = URL(string: String(t.dropFirst(13))) {
+                return u
+            }
+        }
+        return nil
+    }
+
     private func consentURL(in data: Data) -> URL? {
         guard let s = String(data: data, encoding: .utf8),
               let m = s.range(of: "https://accounts[^\\s\"'<>]*",
