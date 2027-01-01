@@ -41,14 +41,17 @@ Settings → **Google integration** shows the version of each piece (Homebrew,
 Setup installs it together with its packaged agent skills, and pi then handles
 email, calendar, drive, docs and sheets in plain language.
 
-**Sign in** is one click. When gwscli has no OAuth client yet, pi-calm opens
-Google's guided personal-mode setup page in your browser (sign in, keep
-*Desktop app*, agree, **Download JSON**) — no app verification and no
-consent-screen setup, and it works for any account, personal or org.
-pi-calm picks the downloaded client file up from `~/Downloads` automatically,
-registers it, then opens the approval page; the localhost callback completes
-on this machine. Every step streams on the card, and the setup URL is shown
-there too in case no browser opens.
+**Sign in** is one click, then Google's own consent screen — the same one
+every consumer app uses. pi-calm asks the gw broker for a sign-in record and
+opens Google directly (`prompt=consent`): you see "pi-calm wants access to
+Gmail, Calendar, Drive…", click **Allow**, done. The app is not verified yet,
+so Google may show its usual unverified-app interstitial once (Advanced →
+Continue); that is the normal consumer-app experience, not an error.
+
+The broker keeps the refresh token keyed by your account email, so pensive
+can act on your mail later, and the same record seeds gwscli's local token
+store — pi refreshes natively forever. No console, no downloads, no files
+to manage; the setup URL also prints on the card in case no browser opens.
 
 ## 4. Make it yours
 
