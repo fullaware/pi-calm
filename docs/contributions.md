@@ -94,7 +94,15 @@ setup, gws install — run in Swift (`runShellCommand`), never through pi's RPC
    the artifact and refreshes `/Applications/pi-calm.app`. The arch suffix is
    real: Apple Silicon only. If the build fails the tag is wrong: delete it
    (`git tag -d <tag>` and `git push origin :refs/tags/<tag>`), fix on a
-   branch, merge, re-run — the tag must sit on the commit that builds green. The gws OAuth client ships inside the bundle
+   branch, merge, re-run — the tag must sit on the commit that builds green.
+
+   **Runner-capacity fallback.** If the annotation says the job "was not
+   acquired by Runner" (macOS arm64 pool congested), don't wait for it: cancel
+   the stuck run, build locally (`./scripts/make_app.sh`), zip
+   `dist/pi-calm.app` as `pi-calm-arm64.zip`, and publish the same tag with
+   `gh release create v<VERSION>-arm64 <zip>` — then refresh `/Applications`
+   as usual. Same commit, same artifact, same tag; Actions stays the default
+   once capacity recovers. The gws OAuth client ships inside the bundle
    from the `CLIENT_SECRET_JSON` repo secret, since it is gitignored.
 
 ## Destructive changes need a second pair of eyes
