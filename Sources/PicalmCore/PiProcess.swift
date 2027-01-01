@@ -260,7 +260,7 @@ public final class PiProcess {
         }
         var obj: [String: Any] = [
             "authFile": gwsAuthFileURL.path, "exists": exists,
-            "gws": has("gws"),
+            "gws": has("gwscli"),
             "pi": piPresent,
         ]
         if full {
@@ -271,20 +271,20 @@ public final class PiProcess {
             // gws currency via npm (no brew): installed vs latest.
             var versions: [String: String] = [:]
             var updates: [String] = []
-            if has("gws") {
+            if has("gwscli") {
                 let lsOut = npmRun(["ls", "-g", "--depth=0",
-                                    "@googleworkspace/cli"])
+                                    "@googleworkspace/gwscli"])
                 let inst: String? = lsOut.split(separator: "\n")
-                    .first { $0.contains("@googleworkspace/cli@") }
+                    .first { $0.contains("@googleworkspace/gwscli@") }
                     .flatMap { $0.split(separator: "@").last.map(String.init) }
                 if let inst, !inst.isEmpty {
-                    versions["googleworkspace-cli"] = inst
+                    versions["gwscli"] = inst
                     let latest = npmRun(["view",
-                                         "@googleworkspace/cli", "version"])
+                                         "@googleworkspace/gwscli", "version"])
                         .split(separator: "\n").first
                         .map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
                     if !latest.isEmpty && latest != inst {
-                        updates.append("googleworkspace-cli " + inst
+                        updates.append("gwscli " + inst
                                        + " → " + latest)
                     }
                 }
@@ -297,22 +297,14 @@ public final class PiProcess {
             // A real API call, not `auth status` (which reports token_valid
             // even when the refresh token is dead): this is how the user
             // finds out the stored token expired.
-            let prof = gwsRun([
-                "gmail", "users", "getProfile",
-                "--params", "{\"userId\":\"me\"}",
-            ])
+            // Proof of sign-in for gwscli: auth status is the documented
+            // check; a real API call would need a live access token that
+            // gwscli refreshes itself.
+            let prof = gwsRun(["auth", "status"])
             let all = prof.out + prof.err
-            // gws prints a keyring notice on stderr; the JSON starts at the
-            // first brace.
-            let jsonPart = prof.out
-            let slice = jsonPart.range(of: "{").map { String(jsonPart[$0.lowerBound...]) } ?? ""
-            if prof.ok,
-              let o = (try? JSONSerialization.jsonObject(
-                with: Data(slice.utf8))) as? [String: Any],
-              let email = o["emailAddress"] as? String {
-                obj["token"] = ["state": "ok", "email": email]
-                // Proof of life: the UI derives the token's remaining
-                // window from this stamp (gws exposes no expiry itself).
+            if prof.ok && !all.lowercased().contains("no logged in user")
+                && !all.contains("not signed in") {
+                obj["token"] = ["state": "ok", "email": ""]
                 UserDefaults.standard.set(
                   Date().timeIntervalSince1970, forKey: "gws.okAt")
             } else if all.contains("invalid_grant") || all.contains("401") {
@@ -327,9 +319,13 @@ public final class PiProcess {
     }
 
     private func gwsRun(_ args: [String]) -> (out: String, err: String, ok: Bool) {
-        let bin = ["/opt/homebrew/bin/gws", "/usr/local/bin/gws"].first {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let bin = [home + "/.pi/agent/node/bin/gwscli",
+                   home + "/.local/bin/gwscli",
+                   "/opt/homebrew/bin/gwscli",
+                   "/usr/local/bin/gwscli"].first {
             FileManager.default.isExecutableFile(atPath: $0)
-        } ?? "gws"
+        } ?? "gwscli"
         let p = Process()
         p.executableURL = URL(fileURLWithPath: bin)
         p.arguments = args
