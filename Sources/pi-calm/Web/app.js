@@ -1051,7 +1051,7 @@ $("setup-install").addEventListener("click", async () => {
 });
 
 // Google section: sign-in state + the two gws flows. Credentials stay in
-// gws's own store (~/.config/gws/credentials.enc); pi reads it there.
+// gwscli keeps its own store; sign-in is `gwscli auth login`.
 let gwsInfo = { exists: false, gws: true };
 let gwsAutoAuthed = false;
 
@@ -1099,8 +1099,8 @@ function renderGoogle() {
     : (gwsInfo.token || {}).state === "expired"
       ? "Token expired or revoked — re-authorise with the button below."
       : gwsInfo.exists
-        ? "Authenticated — credentials in ~/.config/gws/."
-        : "Not signed in yet — sign in below.";
+        ? "gwscli installed — sign in below."
+        : "gwscli not installed — run setup below.";
   // The bundled OAuth client is scoped to its Workspace org; without this
   // line a sign-in with an outside account just looks like a dead end.
   if ((gwsInfo.token || {}).state !== "ok") {
@@ -1197,54 +1197,14 @@ async function gwsCommand(command, label) {
     : label + " failed: " + ((rec && rec.error) || "unknown error"));
 }
 
-// gws auth login only prints the consent URL when stdout isn't a tty — and
-// our pipe isn't one — so the URL streams into the live card and Swift opens
-// it from the app's own GUI session (a child process's `open` proved
-// unreliable on some machines). The card shows the URL too, so a machine
-// where no browser can launch still has a manual path.
-// Sign-in is point-and-click SSO by default: the gw broker issues the
-// credentials after a single approval (gw.fullaware.io). PICALM_GW=0/off
-// forces the local gws consent flow (dev / air-gapped); the broker's own
-// unreachability also degrades to the local flow inside the command below.
-async function gwDeviceFlow() {
-  const gw = /^https?:/.test(window.PICALM_GW) ? window.PICALM_GW
-    : "https://gw.fullaware.io:9443";
-  const cmd = [
-    "set -e",
-    `GW=${JSON.stringify(gw)}`,
-    String.raw`if ! curl -sS -m 6 "$GW/healthz" >/dev/null 2>&1; then`,
-    '  echo "gw broker unreachable — local Google sign-in";',
-    `  exec gwscli auth login ${[...gwsSvcSet].join(" ")}`,
-    'fi',
-    String.raw`R=$(curl -sS -m 15 -X POST "$GW/device" -H 'content-type: application/json' -d '{"scopes":["gmail","calendar","drive"]}')`,
-    String.raw`U=$(printf '%s' "$R" | sed -E 's/.*"user_code":"([^"]+)".*/\1/')`,
-    String.raw`D=$(printf '%s' "$R" | sed -E 's/.*"device_code":"([^"]+)".*/\1/')`,
-    'echo "GW_VERIFY_URL=$GW/device?code=$U"',
-    'echo "Approve at the URL above (code $U); waiting up to 5 minutes…"',
-    'for i in $(seq 1 100); do',
-    String.raw`  P=$(curl -sS -m 10 -X POST "$GW/device/poll" -H 'content-type: application/json' -d "{\"device_code\":\"$D\"}")`,
-    String.raw`  S=$(printf '%s' "$P" | sed -E 's/.*"status":"([^"]+)".*/\1/')`,
-    '  if [ "$S" = "approved" ]; then',
-    String.raw`    C=$(printf '%s' "$P" | grep -oE '"credentials":"[^"]+"' | sed -E 's/.*"credentials":"([^"]+)".*/\1/')`,
-    '    [ -n "$C" ] && echo "GW_CRED_B64=$C"',
-    '    echo "GW_APPROVED — Google credentials seeded via gw"; exit 0',
-    '  fi',
-    '  if [ "$S" = "denied" ]; then echo "GW_DENIED"; exit 1; fi',
-    '  sleep 3',
-    'done',
-    'echo "GW_TIMEOUT"; exit 1',
-  ].join("\n");
-  await gwsCommand(cmd, "gw device sign-in");
-}
+// Sign-in is the official CLI's own flow: gwscli prints the authorization
+// URL, Swift opens it in the default browser, and the localhost callback
+// completes on this machine — point-and-click, no console, no files.
 $("gws-login").addEventListener("click", () => {
-  // Org SSO through the gw broker when configured; otherwise the official
-  // CLI's own sign-in — its localhost callback runs on the user's machine,
-  // so the chain stays point-and-click.
-  if (window.PICALM_GW && window.PICALM_GW !== "0"
-      && window.PICALM_GW !== "off") return gwDeviceFlow();
   gwsCommand("gwscli auth login " + [...gwsSvcSet].join(" "),
     "Google sign-in");
 });
+
 function closeSettings() { $("settings").classList.add("hidden"); }
 
 // ---------------------------------------------------------------- context pie
