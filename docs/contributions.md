@@ -102,7 +102,11 @@ setup, gws install — run in Swift (`runShellCommand`), never through pi's RPC
    `dist/pi-calm.app` as `pi-calm-arm64.zip`, and publish the same tag with
    `gh release create v<VERSION>-arm64 <zip>` — then refresh `/Applications`
    as usual. Same commit, same artifact, same tag; Actions stays the default
-   once capacity recovers. The gws OAuth client ships inside the bundle
+   once capacity recovers. **Order matters:** bump and commit VERSION first,
+   *then* run `make_app.sh` — the bundle stamps its version from VERSION at
+   build time, so a zip built before the bump ships the previous version
+   (this is how 0.9.52–0.9.54 initially published stale artifacts, and why a
+   test machine kept relaunching "0.9.53" after clicking update). The gws OAuth client ships inside the bundle
    from the `CLIENT_SECRET_JSON` repo secret, since it is gitignored.
 
 ## Destructive changes need a second pair of eyes
