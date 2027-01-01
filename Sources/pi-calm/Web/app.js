@@ -1022,7 +1022,7 @@ $("setup-install").addEventListener("click", async () => {
 
 // Google section: sign-in state + the two gws flows. Credentials stay in
 // gws's own store (~/.config/gws/credentials.enc); pi reads it there.
-let gwsInfo = { exists: false, brew: true, gws: true };
+let gwsInfo = { exists: false, gws: true };
 let gwsAutoAuthed = false;
 
 // Every service gws speaks; the ticks decide the OAuth scope list.
@@ -1044,7 +1044,6 @@ const mkBtn = (row, text, cls, fn) => {
 };
 
 const GWS_WHY = {
-  brew: "Optional package manager — not needed; npm installs gws.",
   "googleworkspace-cli":
     "The gws CLI pi uses for email, calendar, drive, docs and sheets."
     + " Installing it also drops the CLI's agent skills into ~/.agents/skills.",
@@ -1080,8 +1079,6 @@ function renderGoogle() {
   const updates = gwsInfo.updates || [];
   const outdated = (t) => updates.some((u) => u.startsWith(t));
   const rows = [
-    ["brew", (gwsInfo.brewVersion || "").replace(/^Homebrew\s*/, ""),
-      gwsInfo.brew ? "ok" : "optional"],
     ["googleworkspace-cli", v["googleworkspace-cli"],
       !gwsInfo.gws ? { label: "Install",
         cmd: ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
