@@ -90,6 +90,12 @@ window.picalm = {
     try {
       skillsInfo = typeof json === "string" ? JSON.parse(json) : json;
       renderSkills();
+      // Self-heal: gws present but zero skills means the copy step never
+      // ran on this machine (setup skipped or failed) — run it once.
+      if (!(skillsInfo.skills || []).length && gwsInfo.gws && !gwsAutoHeal) {
+        gwsAutoHeal = true;
+        gwsCommand(gwsInstallCmd(), "Google skills (auto)");
+      }
     } catch (e) {
       window.picalmSend({ type: "js_error", message: "skills: " + (e.stack || e) });
     }
@@ -342,8 +348,24 @@ function renderAssistant(pinThinking) {
 // /skill:name; Auto-load = Pi invokes when a task matches. Edits and deletes
 // restart Pi so the new skill set takes effect.
 let skillsInfo = { skills: [] };
+let gwsAutoHeal = false;
 let editingPath = null;
 let editingContent = "";
+
+// Install (or repair) gws + its skills, git- and brew-free. Reused by the
+// Google page row, the skills-page button, and the auto-heal on load.
+function gwsInstallCmd() {
+  return ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
+    + "command -v gws >/dev/null"
+    + " || npm install -g @googleworkspace/cli"
+    + " || echo 'gws install failed: npm not available'"
+    + ' && mkdir -p "$HOME/.agents/skills"'
+    + ' && T=$(mktemp -d)'
+    + ' && curl -fsSL https://codeload.github.com/googleworkspace/cli/tar.gz/refs/heads/main'
+    + ' | tar xz -C "$T"'
+    + ' && cp -R "$T"/cli-main/skills/* "$HOME/.agents/skills/"'
+    + ' && echo "gws skills copied"';
+}
 
 function renderSkills() {
   const box = $("skills-items");
@@ -361,6 +383,16 @@ function renderSkills() {
       + " /skill:name, Auto-load = Pi invokes on a matching task."
     : "No skills discovered yet.";
   box.appendChild(note);
+  // Nothing discovered: offer the one-click repair (Google page has the
+  // same chain); auto-heal on load covers machines that never saw setup.
+  if (!list.length) {
+    const btns = document.createElement("div");
+    btns.className = "skill-btns";
+    mkBtn(btns, gwsInfo.gws ? "Install Google skills"
+      : "Install googleworkspace-cli", "",
+      () => gwsCommand(gwsInstallCmd(), "Google skills install"));
+    box.appendChild(btns);
+  }
   // Built-in editor: one skill's SKILL.md in a textarea with Save/Cancel.
   if (editingPath) {
     const row = document.createElement("div");
@@ -1080,18 +1112,7 @@ function renderGoogle() {
   const outdated = (t) => updates.some((u) => u.startsWith(t));
   const rows = [
     ["googleworkspace-cli", v["googleworkspace-cli"],
-      !gwsInfo.gws ? { label: "Install",
-        cmd: ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
-          + "command -v gws >/dev/null"
-          + " || npm install -g @googleworkspace/cli"
-          + " || echo 'gws install failed: npm not available'"
-          + ' && mkdir -p "$HOME/.agents/skills"'
-          + ' && T=$(mktemp -d)'
-          + ' && curl -fsSL https://codeload.github.com/googleworkspace/cli/tar.gz/refs/heads/main'
-          + ' | tar xz -C "$T"'
-          + ' && cp -R "$T"/cli-main/skills/* "$HOME/.agents/skills/"'
-          + ' && echo "gws skills copied"' 
-          }
+      !gwsInfo.gws ? { label: "Install", cmd: gwsInstallCmd() }
       : outdated("googleworkspace-cli")
         ? { label: "Upgrade",
             cmd: ENSURE_NODE + "; ensure_node || echo NODE_SETUP_FAILED; "
