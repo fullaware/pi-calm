@@ -375,8 +375,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let extra = home.appendingPathComponent(".pi/agent/node/bin").path
                 + ":/opt/homebrew/bin:/usr/local/bin:"
                 + home.appendingPathComponent(".pi/agent/bin").path
+            // Git canary first on PATH: absorbs any stray git exec (which on
+            // a CLT-less Mac pops the unanswerable developer-tools dialog)
+            // and logs the caller instead.
             var env = ProcessInfo.processInfo.environment
-            env["PATH"] = (env["PATH"].map { extra + ":" + $0 }) ?? extra
+            env["PATH"] = GitShim.ensure() + ":"
+                + ((env["PATH"].map { extra + ":" + $0 }) ?? extra)
             // Once pi-calm has seeded Google credentials via the gw broker,
             // gws reads them from the file instead of an empty keyring.
             let gwCreds = home.appendingPathComponent(".config/gws/pi-calm-credentials.json").path
