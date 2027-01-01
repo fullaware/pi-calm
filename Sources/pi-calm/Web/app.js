@@ -60,11 +60,13 @@ window.picalm = {
   bashProgress(o) {
     // Live tail of a running shell command (setup, gws installs). The card
     // replaces the old silent wait: every line the installer prints shows
-    // up here while it runs.
+    // up here while it runs. URLs in the tail become clickable — the app's
+    // navigation delegate opens them in the default browser — so a machine
+    // where auto-open fails still has a one-click path.
     const card = bashCards.get(o.id);
     if (!card) return;
     const lines = (o.tail || "").split("\n").filter((l) => l.trim());
-    card.tail.textContent = lines.slice(-10).join("\n");
+    card.tail.innerHTML = lines.slice(-10).map(tailLine).join("\n");
     card.tail.scrollTop = card.tail.scrollHeight;
   },
   update(json) {
@@ -826,6 +828,17 @@ function renderPi() {
 // card shows an elapsed timer and the last lines of output, so a long
 // install never looks like a hang.
 const bashCards = new Map();
+// Render one line of a live card's tail: escape it, then turn any URL into a
+// clickable link — the navigation delegate opens http(s) link-activated URLs
+// in the default browser, so a machine where auto-open fails still has a
+// one-click path to the consent page.
+function tailLine(line) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return esc(line).replace(/https?:\/\/[^\s<>"']+/g, (m) =>
+    `<a href="${m}" target="_blank" rel="noreferrer">${m}</a>`);
+}
+
 function bashCard(id, label) {
   const el = document.createElement("div");
   el.className = "bash-card";
