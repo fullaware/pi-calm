@@ -870,6 +870,8 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 }
                 delegate?.postToWeb("notice",
                     jsString("Google skills installed — pi restarted to load them."))
+                delegate?.postToWeb("skills",
+                    delegate?.pi.skillsInfoJSON())
                 return
             case "capture_doc":
                 delegate?.captureScreenshot(name: body["name"] as? String
