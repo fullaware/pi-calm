@@ -422,6 +422,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             p.waitUntilExit()
             let output = String(data: buf, encoding: .utf8) ?? ""
+            if output.contains("GWSCLI_SIGNED_IN") {
+                DispatchQueue.main.async {
+                    self.pi.restart(in: self.pi.cwdURL)
+                    self.postToWeb("notice",
+                                   jsString("Google access granted — pi restarted; gwscli is signed in."))
+                }
+            }
             let ok = p.terminationStatus == 0
             self.postShellResult(id: id, success: ok, output: output,
                                  error: ok ? nil

@@ -1204,31 +1204,41 @@ async function gwsCommand(command, label) {
 // `auth setup`, then runs `auth login` — whose authorization URL Swift
 // opens in the default browser and whose localhost callback completes here.
 function gwsSignInCmd() {
-  const svc = [...gwsSvcSet].join(" ");
+  // One click, then Google's own consent screen. pi-calm asks gw for a
+  // device record and opens gw's /oauth/start, which 302s straight to
+  // Google with prompt=consent — the user sees the familiar "pi-calm wants
+  // access" page and approves once, like every consumer app ever made. gw
+  // keeps the refresh token keyed by account email (pensive uses it per
+  // account); the same record seeds gwscli's local token store, so pi
+  // refreshes natively forever. Tokens travel on stdin into node and never
+  // appear on the card.
+  const scopes = '["gmail","calendar","drive","docs","sheets","tasks","people"]';
   return [
     ENSURE_NODE,
     'command -v gwscli >/dev/null || ' + gwsInstallCmd(),
-    String.raw`S=$(gwscli auth status 2>&1 || true)`,
-    'case "$S" in *"No logged in user"*) NEED=1 ;; *) NEED=0 ;; esac',
-    String.raw`if [ "$NEED" = 1 ]; then`,
-    String.raw`  URL='https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true'`,
-    String.raw`  echo "GOOGLE_SETUP_URL=$URL"`,
-    String.raw`  command -v open >/dev/null && open "$URL" || true`,
-    String.raw`  echo "On the page that just opened: sign in, keep Desktop app, agree, Download JSON."`,
-    String.raw`  M=$(mktemp -d) && touch "$M/start"`,
-    String.raw`  F=""`,
-    String.raw`  for i in $(seq 1 150); do`,
-    String.raw`    F=$(ls -t "$HOME/Downloads"/client_secret*.json 2>/dev/null | head -1)`,
-    String.raw`    if [ -n "$F" ] && [ "$F" -nt "$M/start" ]; then break; fi`,
-    String.raw`    F=""`,
-    String.raw`    sleep 2`,
-    String.raw`  done`,
-    String.raw`  if [ -z "$F" ]; then echo "No client JSON appeared in ~/Downloads within 5 minutes."; exit 1; fi`,
-    '  B="${F##*/}"',
-    String.raw`  case "$B" in client_secret*.json) case "$B" in *[!A-Za-z0-9._-]*) echo "Unexpected client filename."; exit 1 ;; esac ;; *) echo "Unexpected client filename."; exit 1 ;; esac`,
-    String.raw`  printf 'Y\n' | gwscli auth setup --oauth_client_file="$F"`,
-    String.raw`fi`,
-    'exec gwscli auth login ' + svc,
+    'GW="https://gw.fullaware.io"',
+    `R=$(curl -sS -m 15 -X POST "$GW/device" -H 'content-type: application/json' -d '{"scopes":${scopes}}')`,
+    String.raw`U=$(printf '%s' "$R" | sed -E 's/.*"user_code":"([^"]+)".*/\1/')`,
+    String.raw`D=$(printf '%s' "$R" | sed -E 's/.*"device_code":"([^"]+)".*/\1/')`,
+    'URL="$GW/oauth/start?code=$U"',
+    'echo "GOOGLE_SIGNIN_URL=$URL"',
+    'command -v open >/dev/null && open "$URL" || true',
+    'echo "Google opens next: approve pi-calm once and you are done."',
+    'T=$(mktemp -d)',
+    'for i in $(seq 1 100); do',
+    String.raw`  curl -sS -m 10 -X POST "$GW/device/poll" -H 'content-type: application/json' -d "{\"device_code\":\"$D\"}" -o "$T/p.json"`,
+    String.raw`  S=$(grep -oE '"status":"[^"]+"' "$T/p.json" | sed -E 's/"status":"([^"]+)"/\1/')`,
+    '  [ "$S" = approved ] && break',
+    '  [ "$S" = denied ] && { echo "GW_DENIED"; exit 1; }',
+    '  sleep 3',
+    'done',
+    String.raw`C=$(grep -oE '"credentials":"[^"]+"' "$T/p.json" | sed -E 's/"credentials":"([^"]+)"/\1/')`,
+    String.raw`E=$(grep -oE '"email":"[^"]+"' "$T/p.json" | sed -E 's/"email":"([^"]+)"/\1/')`,
+    'if [ -z "$C" ]; then echo "GW_TIMEOUT — no approval within 5 minutes."; exit 1; fi',
+    // stdin → node → gwscli token.json; the refresh token lives in the
+    // store, so pi keeps working after the access token expires.
+    String.raw`printf '%s' "$C" | node -e 'let s="";process.stdin.on("data",function(d){s+=d}).on("end",function(){var c=JSON.parse(Buffer.from(s,"base64").toString()),os=require("os"),path=require("path"),f=path.join(os.homedir(),"Library","Application Support","gwscli","token.json");require("fs").mkdirSync(path.dirname(f),{recursive:true});require("fs").writeFileSync(f,JSON.stringify({access_token:c.access_token||"",token_type:c.token_type||"Bearer",refresh_token:c.refresh_token||"",expiry:c.expiry_date?new Date(c.expiry_date).toISOString():"2027-01-01T00:00:00Z",scope:c.scope||""}),{mode:384});});'`,
+    'echo "GWSCLI_SIGNED_IN as ${E:-your account}"',
   ].join("\n");
 }
 $("gws-login").addEventListener("click", () => {
