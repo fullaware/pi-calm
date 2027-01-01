@@ -461,7 +461,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let text = String(data: data, encoding: .utf8) else { return nil }
         for line in text.split(separator: "\n") {
             let t = line.trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("GW_VERIFY_URL="), let u = URL(string: String(t.dropFirst(13))) {
+            if t.hasPrefix("GW_VERIFY_URL="), let u = URL(string: String(t.dropFirst("GW_VERIFY_URL=".count))) {
                 return u
             }
         }
