@@ -427,6 +427,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try? data.write(to: url, options: .atomic)
                 try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
                 debugLog("gw: seeded \(url.path)")
+                // pi was launched before this seed existed, so its environment
+                // does not carry GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE yet.
+                // Restart it so every gws call below sees the seeded file.
+                DispatchQueue.main.async {
+                    self.pi.restart(in: self.pi.cwdURL)
+                    self.postToWeb("notice",
+                                   jsString("Google credentials seeded via gw — pi restarted to apply them."))
+                }
             }
             let ok = p.terminationStatus == 0
             self.postShellResult(id: id, success: ok, output: output,
