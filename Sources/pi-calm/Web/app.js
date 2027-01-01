@@ -44,7 +44,16 @@ window.picalm = {
   models(json) {
     // postToWeb evaluates the payload as a JS expression, so this usually
     // arrives as an already-parsed array; accept a string too.
-    try { fillModelSelect(typeof json === "string" ? JSON.parse(json) : json); }
+    try {
+      const list = typeof json === "string" ? JSON.parse(json) : json;
+      fillModelSelect(list);
+      // A fresh machine has no provider, and pi answers nothing until one
+      // exists. Say so here instead of letting the composer look broken.
+      if ((!list || !list.length) && !window.picalmNoModelsWarned) {
+        window.picalmNoModelsWarned = true;
+        statusLine("No AI models yet — pi has no provider. Run `pi` + /login in a Terminal, edit models.json, or relaunch with ANTHROPIC_API_KEY / OPENAI_API_KEY set.");
+      }
+    }
     catch (e) { window.picalmSend({ type: "js_error", message: "models: " + (e.stack || e) }); }
   },
   extensions(json) {
