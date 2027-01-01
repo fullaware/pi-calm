@@ -1224,7 +1224,7 @@ function gwsSignInCmd() {
     String.raw`    sleep 2`,
     String.raw`  done`,
     String.raw`  if [ -z "$F" ]; then echo "No client JSON appeared in ~/Downloads within 5 minutes."; exit 1; fi`,
-    String.raw`  B="${F##*/}"`,
+    '  B="${F##*/}"',
     String.raw`  case "$B" in client_secret*.json) case "$B" in *[!A-Za-z0-9._-]*) echo "Unexpected client filename."; exit 1 ;; esac ;; *) echo "Unexpected client filename."; exit 1 ;; esac`,
     String.raw`  printf 'Y\n' | gwscli auth setup --oauth_client_file="$F"`,
     String.raw`fi`,
