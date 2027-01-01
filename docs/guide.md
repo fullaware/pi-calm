@@ -43,18 +43,18 @@ as you@…"). Credentials stay in gws's own store (`~/.config/gws/`), and the
 OAuth client ships inside the app — a fresh machine signs in without gcloud.
 That client is scoped to the developer's Workspace organization: if Google
 answers *"Access blocked: … can only be used within its organization"*, the
-signed-in account is outside it. Sign in with a member account, set the
-consent screen to External in the Google Cloud console, or drop your own
-OAuth client at `~/.config/gws/client_secret.json` before first launch — the
-app only seeds that file when it is missing, never overwrites it.
+signed-in account is outside it — see the one-time unlock below. Sign-in
+itself always goes through the gw broker (gw.fullaware.io) first: one
+approval, point-and-click, credentials seeded on the machine. The local
+consent flow is only a degraded fallback when the broker is unreachable.
 
 **One-time unlock for everyone** (the owner of the bundled client): open the
 project's Auth page in the Google Cloud Console, set the audience to
 **External**, then **Publish app** (Testing → In production). The app stays
 unverified — Google shows an "unverified app" interstitial with an
-Advanced → Continue escape — but then any account on any machine can sign in
-with the bundled client. Orgs whose admins block unverified third-party
-apps still need the BYO path above.
+Advanced → Continue escape — but then any account on any machine can sign
+in. There is no BYO path: if the interstitial or an admin policy blocks it,
+the fix is the publish step above, not a client swap.
 
 ## 4. Make it yours
 
