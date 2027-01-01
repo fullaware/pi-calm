@@ -13,7 +13,12 @@ public enum GitShim {
         let script = """
         #!/bin/sh
         { echo "[$(date -u +%FT%TZ)] git $*"
-          echo "  caller pid=$PPID: $(ps -o command= -p $PPID 2>/dev/null)"
+          pid=$PPID; i=0
+          while [ "$i" -lt 6 ] && [ "$pid" -gt 1 ]; do
+            echo "  ancestor[$i] pid=$pid: $(ps -o command= -p $pid 2>/dev/null)"
+            pid=$(ps -o ppid= -p $pid 2>/dev/null | tr -d ' ')
+            i=$((i+1))
+          done
         } >> "$HOME/.pi/agent/git-canary.log" 2>/dev/null
         exit 0
         """

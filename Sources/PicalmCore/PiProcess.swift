@@ -416,7 +416,11 @@ public final class PiProcess {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         // Login shell: picks up the user's PATH (nvm/homebrew node etc.).
-        p.arguments = ["-l", "-c", "exec \"\(piPath)\" --mode rpc --continue"
+        // Login shell resets PATH (path_helper); re-prepend the canary dir
+        // inside the command so pi's tree sees the git stub first.
+        p.arguments = ["-l", "-c",
+            "export PATH=\"$HOME/.pi/agent/shim:$PATH\"; "
+            + "exec \"\(piPath)\" --mode rpc --continue"
             // One session store for the whole system: sessions are grouped by
             // working directory by default, which would fragment the history.
             , "--session-dir", FileManager.default.homeDirectoryForCurrentUser
