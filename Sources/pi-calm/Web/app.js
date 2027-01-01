@@ -1197,12 +1197,42 @@ async function gwsCommand(command, label) {
     : label + " failed: " + ((rec && rec.error) || "unknown error"));
 }
 
-// Sign-in is the official CLI's own flow: gwscli prints the authorization
-// URL, Swift opens it in the default browser, and the localhost callback
-// completes on this machine — point-and-click, no console, no files.
+// Sign-in is one click plus Google's own guided page. gwscli ships without
+// an OAuth client, so when none is configured pi-calm opens the official
+// personal-mode setup page (no verification, works for any account), waits
+// for the client JSON the page downloads into ~/Downloads, registers it with
+// `auth setup`, then runs `auth login` — whose authorization URL Swift
+// opens in the default browser and whose localhost callback completes here.
+function gwsSignInCmd() {
+  const svc = [...gwsSvcSet].join(" ");
+  return [
+    ENSURE_NODE,
+    'command -v gwscli >/dev/null || ' + gwsInstallCmd(),
+    String.raw`S=$(gwscli auth status 2>&1 || true)`,
+    'case "$S" in *"No logged in user"*) NEED=1 ;; *) NEED=0 ;; esac',
+    String.raw`if [ "$NEED" = 1 ]; then`,
+    String.raw`  URL='https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true'`,
+    String.raw`  echo "GOOGLE_SETUP_URL=$URL"`,
+    String.raw`  command -v open >/dev/null && open "$URL" || true`,
+    String.raw`  echo "On the page that just opened: sign in, keep Desktop app, agree, Download JSON."`,
+    String.raw`  M=$(mktemp -d) && touch "$M/start"`,
+    String.raw`  F=""`,
+    String.raw`  for i in $(seq 1 150); do`,
+    String.raw`    F=$(ls -t "$HOME/Downloads"/client_secret*.json 2>/dev/null | head -1)`,
+    String.raw`    if [ -n "$F" ] && [ "$F" -nt "$M/start" ]; then break; fi`,
+    String.raw`    F=""`,
+    String.raw`    sleep 2`,
+    String.raw`  done`,
+    String.raw`  if [ -z "$F" ]; then echo "No client JSON appeared in ~/Downloads within 5 minutes."; exit 1; fi`,
+    String.raw`  B="${F##*/}"`,
+    String.raw`  case "$B" in client_secret*.json) case "$B" in *[!A-Za-z0-9._-]*) echo "Unexpected client filename."; exit 1 ;; esac ;; *) echo "Unexpected client filename."; exit 1 ;; esac`,
+    String.raw`  printf 'Y\n' | gwscli auth setup --oauth_client_file="$F"`,
+    String.raw`fi`,
+    'exec gwscli auth login ' + svc,
+  ].join("\n");
+}
 $("gws-login").addEventListener("click", () => {
-  gwsCommand("gwscli auth login " + [...gwsSvcSet].join(" "),
-    "Google sign-in");
+  gwsCommand(gwsSignInCmd(), "Google sign-in");
 });
 
 function closeSettings() { $("settings").classList.add("hidden"); }
