@@ -39,18 +39,16 @@ Settings → **Google integration** shows the version of each piece (Homebrew,
 `gws`) with a green ✓ when ready, or Install / Upgrade buttons otherwise.
 **Google access** runs on the official Google Workspace CLI (**gwscli**).
 Setup installs it together with its packaged agent skills, and pi then handles
-email, calendar, drive, docs and sheets in plain language. Sign in opens your
-own browser — the CLI listens on localhost to catch the OAuth callback, so
-sign-in completes on the machine running the app (which is where you are).
-For a single personal or work account, Google's **personal mode** quick setup
-is the shortest path: it creates the OAuth client for you and skips
-consent-screen setup and app verification entirely.
+email, calendar, drive, docs and sheets in plain language.
 
-**Org accounts**: if Google answers *"Access blocked: … can only be used
-within its organization"*, the owner of the client's project must set the
-consent screen to **External** and then **Publish app** — a one-time
-point-and-click action in the Google Cloud Console. There is no client-swap
-escape hatch: the fix is the publish step, not a BYO file.
+**Sign in** is one click. When gwscli has no OAuth client yet, pi-calm opens
+Google's guided personal-mode setup page in your browser (sign in, keep
+*Desktop app*, agree, **Download JSON**) — no app verification and no
+consent-screen setup, and it works for any account, personal or org.
+pi-calm picks the downloaded client file up from `~/Downloads` automatically,
+registers it, then opens the approval page; the localhost callback completes
+on this machine. Every step streams on the card, and the setup URL is shown
+there too in case no browser opens.
 
 ## 4. Make it yours
 
