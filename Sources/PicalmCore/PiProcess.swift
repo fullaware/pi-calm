@@ -460,6 +460,13 @@ public final class PiProcess {
             + home + "/.pi/agent/bin"
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = (env["PATH"].map { extraPath + ":" + $0 }) ?? extraPath
+        // Once pi-calm has seeded Google credentials via the gw broker, gws
+        // reads them from the file instead of an empty keyring on fresh
+        // machines. The file only exists after a gw-approved sign-in.
+        let gwCreds = home + "/.config/gws/pi-calm-credentials.json"
+        if FileManager.default.fileExists(atPath: gwCreds) {
+            env["GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE"] = gwCreds
+        }
         p.environment = env
 
         let out = Pipe(), err = Pipe(), inPipe = Pipe()
