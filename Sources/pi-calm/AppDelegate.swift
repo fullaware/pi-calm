@@ -850,6 +850,13 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 return
             case "gws_skills_autoload":
                 delegate?.pi.autoloadLockedSkills()
+                // pi scans skills at startup; the copy landed while pi was
+                // already running, so restart it (session kept) to make the
+                // fresh skill set visible without a manual relaunch.
+                delegate?.pi.restart(in: delegate?.pi.cwdURL,
+                                     freshSession: false)
+                delegate?.postToWeb("notice",
+                    jsString("Google skills installed — pi restarted to load them."))
                 return
             case "capture_doc":
                 delegate?.captureScreenshot(name: body["name"] as? String
