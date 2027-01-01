@@ -853,8 +853,9 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                 // pi scans skills at startup; the copy landed while pi was
                 // already running, so restart it (session kept) to make the
                 // fresh skill set visible without a manual relaunch.
-                delegate?.pi.restart(in: delegate?.pi.cwdURL,
-                                     freshSession: false)
+                if let pi = delegate?.pi {
+                    pi.restart(in: pi.cwdURL, freshSession: false)
+                }
                 delegate?.postToWeb("notice",
                     jsString("Google skills installed — pi restarted to load them."))
                 return
