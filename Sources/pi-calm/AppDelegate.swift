@@ -57,9 +57,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // PICALM_GW=1 (or a base URL) routes Sign in through the gw broker's
         // device flow instead of the local gws consent dance.
         let gwBase = ProcessInfo.processInfo.environment["PICALM_GW"] ?? ""
+        let ver = Bundle.main.object(
+          forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         config.userContentController.addUserScript(WKUserScript(
             source: """
             window.PICALM_GW = "\(gwBase)";
+            window.PICALM_VERSION = "\(ver)";
             window.picalmSend = function (obj) {
                 window.webkit.messageHandlers.toPi.postMessage(obj);
             };

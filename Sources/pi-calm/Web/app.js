@@ -1946,3 +1946,8 @@ $("new-chat").addEventListener("click", async () => {
 })();
 
 input.focus();
+// Always-visible version chip: every screenshot becomes self-describing.
+(function () {
+  const el = document.getElementById("ver-chip");
+  if (el) el.textContent = window.PICALM_VERSION || "";
+})();
