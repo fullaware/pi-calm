@@ -57,11 +57,6 @@ public final class PiProcess {
     public var agentDirURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".pi/agent")
 
-    /// gws's own credential store; pi reads it from there by default, so
-    /// token refreshes stay live instead of freezing in an exported snapshot.
-    public var gwsAuthFileURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".config/gws/credentials.enc")
-
     /// Is the harness itself installed?
     public var piPresent: Bool {
         FileManager.default.isExecutableFile(atPath: piPath)
@@ -146,40 +141,6 @@ public final class PiProcess {
         return s
     }
 
-    /// Flip disable-model-invocation to false for exactly the skills that
-    /// skills-lock.json lists: npx skills add marks them manual, and pi-calm
-    /// wants the gws set auto-loaded.
-    public func autoloadLockedSkills() {
-        let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser
-        guard let lockText = try? String(
-                contentsOf: home.appendingPathComponent("skills-lock.json"),
-                encoding: .utf8),
-            let lock = (try? JSONSerialization.jsonObject(
-                with: Data(lockText.utf8))) as? [String: Any],
-            let skills = lock["skills"] as? [String: Any] else { return }
-        let want = "disable-model-invocation: false"
-        for name in skills.keys {
-            let p = home.appendingPathComponent(".agents/skills/\(name)/SKILL.md")
-            guard let text = try? String(contentsOf: p, encoding: .utf8) else {
-                continue
-            }
-            var lines = text.split(separator: "\n",
-                                   omittingEmptySubsequences: false)
-                .map(String.init)
-            if lines.contains(where: { $0.hasPrefix("disable-model-invocation:") }) {
-                lines = lines.map { $0.hasPrefix("disable-model-invocation:")
-                    ? want : $0 }
-            } else if let close = lines.firstIndex(of: "---").flatMap({
-                lines[$0...].dropFirst().firstIndex(of: "---")
-            }) {
-                lines.insert(want, at: close)
-            } else { continue }
-            try? lines.joined(separator: "\n")
-                .write(to: p, atomically: true, encoding: .utf8)
-        }
-    }
-
     public func skillsInfoJSON() -> String {
         let home = FileManager.default.homeDirectoryForCurrentUser
         var seen = Set<String>()
@@ -232,21 +193,7 @@ public final class PiProcess {
         return String(data: raw, encoding: .utf8) ?? "{}"
     }
 
-    /// Seed gws's OAuth client from the bundle on machines that never ran
-    /// `gws auth setup`, so sign-in works without gcloud.
-    public func seedGwsClientSecret() {
-        let dest = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".config/gws/client_secret.json")
-        guard !FileManager.default.fileExists(atPath: dest.path) else { return }
-        guard let src = Bundle.main.url(forResource: "client_secret",
-                                        withExtension: "json") else { return }
-        try? FileManager.default.createDirectory(
-          at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? FileManager.default.copyItem(at: src, to: dest)
-    }
-
     public func gwsInfoJSON(full: Bool = false) -> String {
-        let exists = FileManager.default.fileExists(atPath: gwsAuthFileURL.path)
         func has(_ name: String) -> Bool {
             // npm's standalone node keeps its own prefix, so a sudo-free
             // install lands there; brew prefixes cover the rest.
@@ -259,8 +206,7 @@ public final class PiProcess {
             }
         }
         var obj: [String: Any] = [
-            "authFile": gwsAuthFileURL.path, "exists": exists,
-            "gws": has("gwscli"),
+            "gws": has("gwscli"), "exists": has("gwscli"),
             "pi": piPresent,
         ]
         if full {
@@ -441,13 +387,6 @@ public final class PiProcess {
         // Git canary first on PATH — see GitShim in PicalmCore.
         env["PATH"] = GitShim.ensure() + ":"
             + ((env["PATH"].map { extraPath + ":" + $0 }) ?? extraPath)
-        // Once pi-calm has seeded Google credentials via the gw broker, gws
-        // reads them from the file instead of an empty keyring on fresh
-        // machines. The file only exists after a gw-approved sign-in.
-        let gwCreds = home + "/.config/gws/pi-calm-credentials.json"
-        if FileManager.default.fileExists(atPath: gwCreds) {
-            env["GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE"] = gwCreds
-        }
         p.environment = env
 
         let out = Pipe(), err = Pipe(), inPipe = Pipe()

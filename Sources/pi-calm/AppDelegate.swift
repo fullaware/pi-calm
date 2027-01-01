@@ -54,14 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let config = WKWebViewConfiguration()
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
-        // PICALM_GW=1 (or a base URL) routes Sign in through the gw broker's
-        // device flow instead of the local gws consent dance.
-        let gwBase = ProcessInfo.processInfo.environment["PICALM_GW"] ?? ""
         let ver = Bundle.main.object(
           forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         config.userContentController.addUserScript(WKUserScript(
             source: """
-            window.PICALM_GW = "\(gwBase)";
             window.PICALM_VERSION = "\(ver)";
             window.picalmSend = function (obj) {
                 window.webkit.messageHandlers.toPi.postMessage(obj);
@@ -113,7 +109,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // A machine that never ran `gws auth setup` gets the bundled OAuth
         // client, so sign-in needs no gcloud.
-        pi.seedGwsClientSecret()
         pi.start()
 
         applyTheme()
@@ -386,12 +381,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             var env = ProcessInfo.processInfo.environment
             env["PATH"] = GitShim.ensure() + ":"
                 + ((env["PATH"].map { extra + ":" + $0 }) ?? extra)
-            // Once pi-calm has seeded Google credentials via the gw broker,
-            // gws reads them from the file instead of an empty keyring.
-            let gwCreds = home.appendingPathComponent(".config/gws/pi-calm-credentials.json").path
-            if FileManager.default.fileExists(atPath: gwCreds) {
-                env["GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE"] = gwCreds
-            }
             p.environment = env
             let pipe = Pipe()
             // stderr merges into stdout: installers print progress there, and
@@ -420,7 +409,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // session — instead of relying on the child's `open`. Scan
                 // the ACCUMULATED buffer: a line split across two availableData
                 // reads would be missed by scanning the chunk alone.
-                if !openedConsent, let u = consentURL(in: buf) ?? gwVerifyURL(in: buf) {
+                if !openedConsent, let u = consentURL(in: buf) {
                     openedConsent = true
                     debugLog("consent: opening \(u)")
                     DispatchQueue.main.async { NSWorkspace.shared.open(u) }
@@ -433,23 +422,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             p.waitUntilExit()
             let output = String(data: buf, encoding: .utf8) ?? ""
-            if let line = output.split(separator: "\n").first(where: { $0.hasPrefix("GW_CRED_B64=") }),
-               let data = Data(base64Encoded: String(line.dropFirst("GW_CRED_B64=".count))) {
-                let dir = home.appendingPathComponent(".config/gws")
-                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let url = dir.appendingPathComponent("pi-calm-credentials.json")
-                try? data.write(to: url, options: .atomic)
-                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-                debugLog("gw: seeded \(url.path)")
-                // pi was launched before this seed existed, so its environment
-                // does not carry GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE yet.
-                // Restart it so every gws call below sees the seeded file.
-                DispatchQueue.main.async {
-                    self.pi.restart(in: self.pi.cwdURL)
-                    self.postToWeb("notice",
-                                   jsString("Google credentials seeded via gw — pi restarted to apply them."))
-                }
-            }
             let ok = p.terminationStatus == 0
             self.postShellResult(id: id, success: ok, output: output,
                                  error: ok ? nil
@@ -458,28 +430,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The first Google consent URL in a chunk of shell output, if any.
-    // The device flow returns the seeded gws credentials as one base64
-    // line. They must never appear on the card or in the final result, so
-    // every display path redacts them; the file write happens once, here.
-    private func redactCreds(_ s: String) -> String {
-        s.replacingOccurrences(of: #"GW_CRED_B64=[A-Za-z0-9+/=]+"#, with: "GW_CRED_B64=…redacted",
-                               options: .regularExpression)
-    }
-
-    // gwVerifyURL(in:)
-    // The gw device flow prints GW_VERIFY_URL=<url>; open it from the app's
-    // GUI session like the gws consent URL, and let the card keep showing it.
-    private func gwVerifyURL(in data: Data) -> URL? {
-        guard let text = String(data: data, encoding: .utf8) else { return nil }
-        for line in text.split(separator: "\n") {
-            let t = line.trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("GW_VERIFY_URL="), let u = URL(string: String(t.dropFirst("GW_VERIFY_URL=".count))) {
-                return u
-            }
-        }
-        return nil
-    }
-
     private func consentURL(in data: Data) -> URL? {
         guard let s = String(data: data, encoding: .utf8),
               let m = s.range(of: "https://accounts[^\\s\"'<>]*",
@@ -490,7 +440,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Throttled tail of a running shell command, for the live log card.
     private func postBashProgress(id: String, buf: Data) {
-        var s = redactCreds(String(data: buf, encoding: .utf8) ?? "")
+        var s = String(data: buf, encoding: .utf8) ?? ""
         if s.count > 4000 { s = String(s.suffix(4000)) }
         let rec: [String: Any] = ["id": id, "tail": s]
         guard let json = try? JSONSerialization.data(withJSONObject: rec),
@@ -503,7 +453,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var rec: [String: Any] = [
             "id": id, "type": "response", "command": "bash",
             "success": success,
-            "data": ["output": redactCreds(output), "exitCode": 0],
+            "data": ["output": output, "exitCode": 0],
         ]
         if let error { rec["error"] = error }
         guard let json = try? JSONSerialization.data(withJSONObject: rec),
@@ -837,7 +787,6 @@ final class HandlerController: NSObject, WKScriptMessageHandler {
                                     delegate?.pi.sessionsJSON() ?? "[]")
                 return
             case "gws_skills_autoload":
-                delegate?.pi.autoloadLockedSkills()
                 // pi scans skills at startup; the copy landed while pi was
                 // already running, so restart it (session kept) to make the
                 // fresh skill set visible without a manual relaunch.
