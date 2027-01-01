@@ -608,3 +608,5 @@ body.skills-open #chat, body.ext-open #chat, body.sessions-open #chat {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 12.5px; color: var(--text); cursor: pointer;
 }
+
+#ver-chip { opacity: 0.45; font-size: 11px; }
